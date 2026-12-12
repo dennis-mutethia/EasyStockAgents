@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import stat, badge, empty with context %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-stats">
+        {{ stat('database', 'KSh ' ~ money(summary.total_earned), 'Total earned', 'gain') }}
+        {{ stat('wallet', 'KSh ' ~ money(summary.available), 'Available balance', 'info') }}
+        {{ stat('star', 'KSh ' ~ money(summary.initial_total), 'Initial commissions', 'accent') }}
+        {{ stat('autorenew', 'KSh ' ~ money(summary.renewal_total), 'Renewal commissions') }}
+    </div>
+
+    <div class="ag-card ag-gap">
+        <h3>Earnings trend <span class="ag-muted" style="font-weight:400">last 6 months</span></h3>
+        <div class="ag-chart"><canvas id="trend"></canvas></div>
+        <p class="ag-hint" style="margin-bottom:0"><i class="mdi mdi-information"></i> You earn KSh {{ money(settings.renewal_commission) }} for every renewal, for up to {{ settings.renewal_months }} months from the customer's first paid subscription.</p>
+    </div>
+
+    <div class="ag-card ag-gap">
+        <h3>Commission history</h3>
+        {% if commissions %}
+        <div class="ag-table-wrap">
+            <table>
+                <thead><tr><th>Business</th><th class="num">Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for c in commissions %}
+                    <tr>
+                        <td>{{ c.business or '-' }}<br><span class="ag-muted">{{ 'Initial' if c.type == 'INITIAL' else 'Renewal' }} · {{ c.created_at.strftime('%d %b %Y') }}</span></td>
+                        <td class="num">KSh {{ money(c.amount) }}</td>
+                        <td>{{ badge('Paid' if c.status == 'PAID' else 'Requested' if c.status == 'REQUESTED' else 'Available') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}{{ empty('cash-100', 'Your commissions will show here once a referred business pays.') }}{% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
+<script>
+    new Chart(document.getElementById('trend'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ values|tojson }},
+                borderColor: '#0b7a75', backgroundColor: 'rgba(11,122,117,.12)',
+                borderWidth: 2.5, pointBackgroundColor: '#0b7a75', pointRadius: 4, lineTension: .3
+            }]
+        },
+        options: {
+            maintainAspectRatio: false, legend: { display: false },
+            tooltips: { callbacks: { label: function (t) { return 'KSh ' + t.yLabel.toLocaleString(); } } },
+            scales: { yAxes: [{ ticks: { beginAtZero: true, maxTicksLimit: 5 } }] }
+        }
+    });
+</script>
+{% endblock %}

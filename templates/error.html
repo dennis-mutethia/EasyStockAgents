@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-card ag-empty"><i class="mdi mdi-alert-circle-outline"></i>{{ message }}<br><br>
+        <a class="btn btn-success" href="{{ url_for('dashboard') }}">Back to dashboard</a></div>
+</div>
+{% endblock %}

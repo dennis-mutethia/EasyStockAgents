@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import linkbox with context %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-grid cols-2">
+        <div class="ag-card">
+            <h3><i class="mdi mdi-account"></i>Agent details</h3>
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="details">
+                <label for="name">Full name</label>
+                <input class="form-control" id="name" name="name" required minlength="3" value="{{ current_user.name }}">
+                <label for="phone">Login phone number</label>
+                <input class="form-control" id="phone" value="{{ current_user.phone }}" disabled>
+                <label for="mpesa_phone">M-PESA number for payouts</label>
+                <input class="form-control" id="mpesa_phone" name="mpesa_phone" required inputmode="tel" data-phone value="{{ current_user.mpesa_phone }}">
+                <label for="email">Email (optional)</label>
+                <input class="form-control" id="email" name="email" type="email" value="{{ current_user.email or '' }}">
+                <label for="referral_code">Referral code</label>
+                <input class="form-control" id="referral_code" name="referral_code" required minlength="4" maxlength="20"
+                    pattern="[a-z0-9]{4,20}" autocapitalize="none" value="{{ current_user.referral_code }}" {{ 'readonly' if has_referrals }}>
+                {% if has_referrals %}
+                <div class="ag-hint">Locked, because you already have referrals and changing it would break your shared links.</div>
+                {% else %}
+                <div class="ag-hint" id="code-hint">Lowercase letters and numbers, 4-20 characters.</div>
+                {% endif %}
+                <button class="btn btn-success btn-block" type="submit"><i class="mdi mdi-content-save"></i> Update profile</button>
+            </form>
+        </div>
+
+        <div>
+            <div class="ag-card tint-brand">
+                <h3><i class="mdi mdi-link-variant"></i>Your referral link</h3>
+                {{ linkbox(current_user) }}
+                <a class="ag-btn-wa" href="{{ whatsapp_url }}" target="_blank" rel="noopener"><i class="mdi mdi-whatsapp"></i>Share on WhatsApp</a>
+            </div>
+            <div class="ag-card ag-gap">
+                <h3><i class="mdi mdi-lock"></i>Change password</h3>
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="password">
+                    <label for="current_password">Current password</label>
+                    <input class="form-control" id="current_password" name="current_password" type="password" required autocomplete="current-password">
+                    <label for="new_password">New password</label>
+                    <input class="form-control" id="new_password" name="new_password" type="password" minlength="6" required autocomplete="new-password">
+                    <button class="btn btn-success btn-block" type="submit">Change password</button>
+                </form>
+            </div>
+            <div class="ag-card tint-accent ag-gap">
+                <h3><i class="mdi mdi-help-circle"></i>Need help?</h3>
+                <a class="ag-btn-outline" style="margin-top:0" href="https://wa.me/{{ support_whatsapp }}" target="_blank" rel="noopener"><i class="mdi mdi-whatsapp"></i>WhatsApp us</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if not has_referrals %}
+<script>
+    (function () {
+        var input = document.getElementById('referral_code'), hint = document.getElementById('code-hint'), timer;
+        var original = input.value;
+        input.addEventListener('input', function () {
+            input.value = input.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+            clearTimeout(timer);
+            if (input.value === original) { hint.className = 'ag-hint'; hint.textContent = 'This is your current code.'; return; }
+            if (input.value.length < 4) { hint.className = 'ag-hint'; hint.textContent = 'At least 4 characters.'; return; }
+            timer = setTimeout(function () {
+                fetch('{{ url_for("code_available") }}?code=' + encodeURIComponent(input.value))
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        hint.className = 'ag-hint ' + (d.available ? 'ok' : 'bad');
+                        hint.textContent = d.available ? 'Available' : 'Already taken';
+                    });
+            }, 300);
+        });
+    })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import stat, badge, empty with context %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-stats">
+        {{ stat('database', 'KSh ' ~ money(summary.total_earned), 'Total earned', 'gain') }}
+        {{ stat('wallet', 'KSh ' ~ money(summary.available), 'Available balance', 'info') }}
+        {{ stat('clock', 'KSh ' ~ money(summary.pending_approval), 'Pending approval', 'accent') }}
+        {{ stat('check', 'KSh ' ~ money(summary.paid), 'Paid to date') }}
+    </div>
+
+    <div class="ag-grid cols-2 ag-gap">
+        <div class="ag-card tint-brand ag-payout">
+            <h3 style="justify-content:center"><i class="mdi mdi-bank"></i>Request payout</h3>
+            <div class="big">KSh {{ money(summary.available) }}</div>
+            <p class="ag-muted" style="margin:4px 0 0">available to withdraw</p>
+            {% if summary.available >= settings.min_payout and current_user.is_approved %}
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-success" type="submit"><i class="mdi mdi-send"></i> Request payout</button>
+            </form>
+            {% else %}
+            <button class="btn btn-success" type="button" disabled>Request payout</button>
+            <p class="ag-hint">You can request a payout once you have at least KSh {{ money(settings.min_payout) }}.</p>
+            {% endif %}
+            <p class="ag-hint">Paid via M-PESA to <b>{{ current_user.mpesa_phone }}</b> within 1-2 working days.
+                <a href="{{ url_for('profile') }}">Change number</a></p>
+        </div>
+
+        <div class="ag-card">
+            <h3>Payout history</h3>
+            {% if payouts %}
+            <div class="ag-table-wrap">
+                <table>
+                    <thead><tr><th>Requested</th><th class="num">Amount</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for p in payouts %}
+                        <tr>
+                            <td>{{ p.requested_at.strftime('%d %b %Y') }}</td>
+                            <td class="num">KSh {{ money(p.amount) }}</td>
+                            <td>{{ badge(p.status) }}{% if p.mpesa_ref or p.note %}<br><span class="ag-muted">{{ p.mpesa_ref or p.note }}</span>{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}{{ empty('bank', 'No payouts yet.') }}{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

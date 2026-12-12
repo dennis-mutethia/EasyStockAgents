@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import stat, badge, empty with context %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-stats">
+        {{ stat('clock', 'KSh ' ~ money(stats.payouts_due), 'Awaiting payment', 'accent') }}
+        {{ stat('cash-multiple', 'KSh ' ~ money(stats.total_commissions), 'Total commissions', 'info') }}
+    </div>
+
+    <div class="ag-card ag-gap">
+        <div class="head-row">
+            <h3>Payout requests</h3>
+            <div class="ag-seg">
+                {% for s, label in [('REQUESTED', 'Pending'), ('PAID', 'Paid'), ('REJECTED', 'Rejected'), ('', 'All')] %}
+                <a class="{{ 'on' if status == s }}" href="{{ url_for('admin_payouts', status=s) }}">{{ label }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% if payouts %}
+        <div class="ag-table-wrap">
+            <table style="min-width:640px">
+                <thead><tr><th>Agent</th><th>Send to</th><th class="num">Amount</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for p in payouts %}
+                    <tr>
+                        <td>{{ p.agent_name }}</td>
+                        <td>{{ p.mpesa_phone }}</td>
+                        <td class="num">KSh {{ money(p.amount) }}</td>
+                        <td>{{ p.requested_at.strftime('%d %b %Y') }}</td>
+                        <td>{{ badge(p.status) }}{% if p.mpesa_ref %}<br><span class="ag-muted">{{ p.mpesa_ref }}</span>{% endif %}</td>
+                        <td>
+                            {% if p.status == 'REQUESTED' %}
+                            <form method="POST" style="display:flex;gap:4px;flex-wrap:wrap">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="payout_id" value="{{ p.id }}">
+                                <input class="form-control" style="width:130px;height:30px" name="mpesa_ref" placeholder="M-PESA code" autocapitalize="characters">
+                                <button class="btn btn-xs btn-success" name="action" value="paid" type="submit">Mark paid</button>
+                                <button class="btn btn-xs btn-danger" name="action" value="reject" type="submit"
+                                    onclick="return confirm('Reject this payout? The money returns to the agent\'s balance.')">Reject</button>
+                            </form>
+                            {% else %}-{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="ag-hint">Send the money by M-PESA first, then enter the transaction code and press Mark paid.</p>
+        {% else %}{{ empty('bank', 'Nothing here.') }}{% endif %}
+    </div>
+</div>
+{% endblock %}

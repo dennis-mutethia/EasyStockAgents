@@ -1,0 +1,41 @@
+{% macro stat(icon, value, label, tone='') %}
+<div class="ag-stat {{ tone }}">
+    <span class="ico"><i class="mdi mdi-{{ icon }}"></i></span>
+    <div class="val">{{ value }}</div>
+    <div class="lbl">{{ label }}</div>
+</div>
+{% endmacro %}
+
+{% macro badge(status) %}<span class="ag-badge {{ status|lower }}">{{ status|title }}</span>{% endmacro %}
+
+{% macro empty(icon, text) %}
+<div class="ag-empty"><i class="mdi mdi-{{ icon }}"></i>{{ text }}</div>
+{% endmacro %}
+
+{% macro linkbox(agent, id='ref-link') %}
+<div class="ag-linkbox">
+    <input id="{{ id }}" type="text" readonly value="{{ referral_link(agent.referral_code) }}" aria-label="Your referral link">
+    <button type="button" data-copy="#{{ id }}" aria-label="Copy link"><i class="mdi mdi-content-copy"></i></button>
+</div>
+{% endmacro %}
+
+{% macro referrals_table(referrals) %}
+{% if referrals %}
+<div class="ag-table-wrap">
+    <table>
+        <thead><tr><th>Business</th><th>Status</th><th class="num">Earned</th></tr></thead>
+        <tbody>
+            {% for r in referrals %}
+            <tr>
+                <td>{{ r.business }}<br><span class="ag-muted">{{ r.package or '-' }} · {{ r.created_at.strftime('%d %b %Y') }}</span></td>
+                <td>{{ badge(r.status) }}</td>
+                <td class="num">{{ 'KSh ' ~ money(r.earned) if r.earned else '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+{{ empty('account-plus', 'No referrals yet. Share your link to get your first one.') }}
+{% endif %}
+{% endmacro %}

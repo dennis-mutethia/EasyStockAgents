@@ -1,0 +1,53 @@
+<script>
+    // Flash messages -> toasts
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    toastr.{{ 'error' if category == 'error' else 'success' }}({{ message|tojson }});
+    {% endfor %}
+
+    // Tap the dimmed area to close the menu drawer
+    document.addEventListener("DOMContentLoaded", function () {
+        var wrapper = document.getElementById("main-wrapper");
+        if (!wrapper) return;
+        wrapper.addEventListener("click", function (event) {
+            if (event.target === wrapper && wrapper.classList.contains("show-sidebar")) {
+                wrapper.classList.remove("show-sidebar");
+            }
+        });
+    });
+
+    // Stop double submits on every POST form (keeps the button label)
+    document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (form.dataset.submitting === "true") { event.preventDefault(); return; }
+        if (!form.checkValidity()) return;
+        form.dataset.submitting = "true";
+        form.querySelectorAll('button[type="submit"]').forEach(function (b) {
+            // disabling in the same tick would drop the submitter's name/value, so defer
+            setTimeout(function () { b.disabled = true; }, 0);
+        });
+    });
+
+    // Copy-to-clipboard buttons: <button data-copy="#selector-or-text">
+    document.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-copy]");
+        if (!btn) return;
+        var src = document.querySelector(btn.dataset.copy);
+        var text = src ? (src.value || src.textContent).trim() : btn.dataset.copy;
+        var done = function () { toastr.success("Copied!"); };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(done);
+        } else {
+            var t = document.createElement("textarea");
+            t.value = text; document.body.appendChild(t); t.select();
+            document.execCommand("copy"); document.body.removeChild(t); done();
+        }
+    });
+
+    // Kenyan phone fields -> 07XXXXXXXX
+    document.querySelectorAll("input[data-phone]").forEach(function (input) {
+        input.addEventListener("blur", function () {
+            var digits = input.value.replace(/\D/g, "");
+            if (digits.length >= 9) input.value = "0" + digits.slice(-9);
+        });
+    });
+</script>

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import empty with context %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-toolbar">
+        <span class="ag-muted">Top performing agents across Kenya</span>
+        <div class="ag-seg">
+            <a class="{{ 'on' if period == 'month' }}" href="{{ url_for('leaderboard', period='month') }}">This month</a>
+            <a class="{{ 'on' if period == 'all' }}" href="{{ url_for('leaderboard', period='all') }}">All time</a>
+        </div>
+    </div>
+
+    {% if rows %}
+    {% set order = [(1, 'second'), (0, 'first'), (2, 'third')] %}
+    <div class="ag-podium">
+        {% for idx, cls in order %}{% if rows|length > idx %}{% set r = rows[idx] %}
+        <div class="ag-pod {{ cls }}">
+            {% if idx == 0 %}<div class="crown"><i class="mdi mdi-crown"></i></div>{% endif %}
+            <span class="ag-avatar">{{ ''.join(r.name.split()[:2]|map('first'))|upper }}</span>
+            <div class="nm">{{ r.name }}</div>
+            <div class="ct">{{ r.new_customers }} new customer{{ '' if r.new_customers == 1 else 's' }}</div>
+            <div class="rk">{{ ['1st', '2nd', '3rd'][idx] }}</div>
+        </div>
+        {% else %}<div></div>{% endif %}{% endfor %}
+    </div>
+
+    <div class="ag-card">
+        <div class="ag-table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Agent</th><th class="num">Customers</th><th class="num">Earned</th></tr></thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr class="{{ 'ag-me' if r.id == current_user.id }}">
+                        <td>{{ loop.index }}</td>
+                        <td>{{ r.name }}{{ ' (you)' if r.id == current_user.id }}</td>
+                        <td class="num">{{ r.new_customers }}</td>
+                        <td class="num">KSh {{ money(r.earnings) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if my_rank %}<p class="ag-hint" style="margin-bottom:0">You are currently ranked <b>#{{ my_rank }}</b>.</p>{% endif %}
+    </div>
+    {% else %}
+    <div class="ag-card">{{ empty('trophy', 'No ranked agents yet for this period. Be the first!') }}</div>
+    {% endif %}
+</div>
+{% endblock %}

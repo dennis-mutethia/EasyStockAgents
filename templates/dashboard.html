@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import stat, referrals_table, linkbox with context %}
+{% block content %}
+<div class="ag-wrap">
+    <p class="ag-page-sub" style="margin:-4px 0 12px">Welcome back, {{ current_user.first_name }}!</p>
+
+    <div class="ag-stats">
+        {{ stat('account-multiple', summary.total_referrals, 'Total referrals') }}
+        {{ stat('check-circle', summary.paying_customers, 'Paying customers', 'accent') }}
+        {{ stat('wallet', 'KSh ' ~ money(summary.total_earned), 'Total earnings', 'gain') }}
+        {{ stat('cash-multiple', 'KSh ' ~ money(summary.available), 'Available balance', 'info') }}
+    </div>
+
+    <div class="ag-grid cols-2 ag-gap">
+        <div class="ag-card tint-brand">
+            <h3><i class="mdi mdi-link-variant"></i>Your referral link</h3>
+            {{ linkbox(current_user) }}
+            <a class="ag-btn-wa" href="{{ whatsapp_url }}" target="_blank" rel="noopener"><i class="mdi mdi-whatsapp"></i>Share on WhatsApp</a>
+        </div>
+        <div class="ag-card tint-accent">
+            <h3><i class="mdi mdi-star" style="color:var(--warn)"></i>Your commission plan</h3>
+            <div class="ag-plan"><span>First customer</span><b>KSh {{ money(settings.initial_commission) }}</b></div>
+            <div class="ag-plan"><span>Every renewal<small>for {{ settings.renewal_months }} months</small></span><b>KSh {{ money(settings.renewal_commission) }}</b></div>
+        </div>
+    </div>
+
+    <div class="ag-card ag-gap">
+        <div class="head-row"><h3>Recent referrals</h3><a class="ag-link" href="{{ url_for('referrals') }}">View all <i class="mdi mdi-arrow-right"></i></a></div>
+        {{ referrals_table(referrals) }}
+    </div>
+</div>
+{% endblock %}

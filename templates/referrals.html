@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import referrals_table, linkbox with context %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-card tint-brand">
+        <h3><i class="mdi mdi-link-variant"></i>Your referral link</h3>
+        {{ linkbox(current_user) }}
+        <a class="ag-btn-wa" href="{{ whatsapp_url }}" target="_blank" rel="noopener"><i class="mdi mdi-whatsapp"></i>Share on WhatsApp</a>
+        <p class="ag-hint" style="margin-bottom:0">Businesses can also type your code <b>{{ current_user.referral_code }}</b> when they sign up.</p>
+    </div>
+    <div class="ag-card ag-gap">
+        <h3>Businesses you referred ({{ referrals|length }})</h3>
+        {{ referrals_table(referrals) }}
+        <p class="ag-hint">Trial = signed up on the free trial. Paid = subscribed at least once, so you earned your commission.</p>
+    </div>
+</div>
+{% endblock %}

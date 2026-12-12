@@ -1,285 +1,289 @@
 import os
-from dotenv import load_dotenv
-from datetime import datetime, timezone, timedelta
+from datetime import timedelta
 from functools import wraps
-from flask import Flask, make_response, redirect, render_template, url_for, send_from_directory
-from flask_login import LoginManager, logout_user, login_required
-from flask_jwt_extended import JWTManager, create_access_token, get_jwt, get_jwt_identity, set_access_cookies, unset_jwt_cookies
+from urllib.parse import quote
 
-from utils.account_profile import AccountProfile
-from utils.cashbox import CashBox
-from utils.our_packages import OurPackages
-from utils.customers.customer_bills import CustomerBills
-from utils.customers.customers import Customers
-from utils.customers.loyalty_points import LoyaltyPoints
-from utils.dashboard import Dashboard
+from dotenv import load_dotenv
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask_login import LoginManager, current_user, login_required, login_user, logout_user
+from flask_wtf.csrf import CSRFProtect
+
+from utils.admin import Admin
+from utils.agents import Agents
 from utils.db import Db
-from utils.expenses import Expenses
-from utils.inventory.products import Products
-from utils.inventory.products_categories import ProductsCategories
-from utils.inventory.purchases import Purchases
-from utils.inventory.stock_adjustment import StockAdjustment
-from utils.stock.stock_take import StockTake
-from utils.login import Login
-from utils.reports.bills_report import BillsReport
-from utils.reports.expenses_report import ExpensesReport
-from utils.reports.profit_report import ProfitReport
-from utils.reports.purchases_report import PurchasesReport
-from utils.reports.sales_report import SalesReport
-from utils.reports.statement_of_account import StatementOfAccount
-from utils.reports.stock_report import StockReport
-from utils.settings.companies import Companies
-from utils.settings.company_shops import CompanyShops
-from utils.settings.my_shops import MyShops
-from utils.settings.system_users import SystemUsers
-from utils.stock.yesterday_report import YesterdayStockReport
+from utils.helper import Helper
+from utils.portal import Portal
+
+load_dotenv()
+
+IS_DEBUG = os.getenv('IS_DEBUG', 'False') in ['True', '1', 't']
 
 app = Flask(__name__)
-app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000  # One year in seconds
-
-# Load environment variables from .env file
-load_dotenv()
-# JWT Configuration
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')
-app.config['JWT_SECRET_KEY'] = os.getenv('JWT_SECRET_KEY', os.getenv('SECRET_KEY'))
-app.config['JWT_TOKEN_LOCATION'] = ['cookies']
-app.config['JWT_COOKIE_SECURE'] = True          # HTTPS only (Vercel uses HTTPS)
-app.config['JWT_COOKIE_HTTPONLY'] = True         # No JS access to cookie
-app.config['JWT_COOKIE_SAMESITE'] = 'Lax'
-app.config['JWT_COOKIE_CSRF_PROTECT'] = True     # CSRF protection for cookie-based JWT
-app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(minutes=30)
-app.config['JWT_REFRESH_TOKEN_EXPIRES'] = timedelta(days=7)
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000  # static files are cached a year: bump ?v= on CSS changes
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = not IS_DEBUG   # HTTPS only in production
+app.config['REMEMBER_COOKIE_SECURE'] = not IS_DEBUG
+app.config['REMEMBER_COOKIE_HTTPONLY'] = True
 
-jwt = JWTManager(app)
+CSRFProtect(app)
+
+APP_BASE_URL = os.getenv('APP_BASE_URL', 'https://app.easystock.co.ke').rstrip('/')
+SUPPORT_WHATSAPP = os.getenv('SUPPORT_WHATSAPP', '254105565532')
+
+db = Db()
+
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
 
-@app.after_request
-def refresh_token_if_expiring_soon(response):
-    try:
-        jwt_data = get_jwt()
-        exp_timestamp = jwt_data.get("exp")
-        if not exp_timestamp:
-            return response
 
-        now = datetime.now(timezone.utc)
-        expire_time = datetime.fromtimestamp(exp_timestamp, timezone.utc)
-        time_remaining = expire_time - now
+@app.before_request
+def keep_db_alive():
+    if request.endpoint != 'static':
+        db.ensure_connection()
 
-        if time_remaining < timedelta(minutes=10):
-            identity = get_jwt_identity()
-            new_token = create_access_token(identity=identity)
-            set_access_cookies(response, new_token)
 
-    except (RuntimeError, KeyError):
-        pass
-
-    return response
-
-db = Db()
-#db.migration()
-         
-# Callback to reload the user object
 @login_manager.user_loader
 def load_user(user_id):
-    return SystemUsers(db).get_by_id(user_id)
+    return Agents(db).get_by_id(user_id)
 
-# Routes
+
+@app.context_processor
+def inject_globals():
+    return {
+        'money': Helper.money,
+        'support_whatsapp': SUPPORT_WHATSAPP,
+        'referral_link': (lambda code: f"{APP_BASE_URL}/r/{code}"),
+    }
+
+
+def admin_required(view):
+    @wraps(view)
+    @login_required
+    def wrapper(*args, **kwargs):
+        if not current_user.is_admin:
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapper
+
+
+def whatsapp_share_url(agent):
+    text = (f"Run your shop smarter with EasyStock: track stock, sales and profit from your phone. "
+            f"Sign up here: {APP_BASE_URL}/r/{agent.referral_code}")
+    return f"https://wa.me/?text={quote(text)}"
+
+
+# ------------------------------------------------------------------ auth
 @app.route('/')
 def index():
     return redirect(url_for('dashboard'))
 
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    return Login(db)()
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+
+    error = None
+    if request.method == 'POST':
+        phone = Helper.normalize_phone(request.form.get('phone', ''))
+        agent = Agents(db).authenticate(phone, request.form.get('password', ''))
+        if agent is None:
+            error = 'Login failed! Phone and password do not match.'
+        elif agent.status == 'SUSPENDED':
+            error = 'Your agent account is suspended. Please contact support.'
+        else:
+            login_user(agent, remember=True)
+            return redirect(url_for('dashboard'))
+    return render_template('login.html', error=error, tab='login')
+
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+
+    error = None
+    if request.method == 'POST':
+        f = request.form
+        if f.get('password') != f.get('confirm_password'):
+            error = 'Passwords do not match.'
+        else:
+            agent, error = Agents(db).register(f.get('name'), f.get('phone'), f.get('password'), f.get('email'))
+            if agent:
+                login_user(agent, remember=True)
+                if not agent.is_approved:
+                    flash('Welcome! Your account is awaiting approval. We will activate it shortly.', 'success')
+                return redirect(url_for('dashboard'))
+    return render_template('login.html', error=error, tab='register')
+
 
 @app.route('/logout')
 @login_required
 def logout():
-    response = make_response(redirect(url_for('login')))
-    unset_jwt_cookies(response)   # clears both access + refresh cookies
     logout_user()
-    return response
+    return redirect(url_for('login'))
 
-@app.route('/dashboard', methods=['GET', 'POST'])
+
+# ------------------------------------------------------------------ agent pages
+@app.route('/dashboard')
 @login_required
-def dashboard(): 
-    return Dashboard(db)() 
+def dashboard():
+    portal = Portal(db)
+    return render_template(
+        'dashboard.html', page_title='Agent Dashboard', menu='dashboard',
+        summary=portal.summary(current_user.id),
+        referrals=portal.referrals(current_user.id, limit=5),
+        settings=portal.settings(),
+        whatsapp_url=whatsapp_share_url(current_user))
 
-@app.route('/inventory-products-categories', methods=['GET', 'POST'])
+
+@app.route('/referrals')
 @login_required
-def inventoryProductsCategories():
-    return ProductsCategories(db)()
+def referrals():
+    portal = Portal(db)
+    return render_template('referrals.html', page_title='My Referrals', menu='referrals',
+                           referrals=portal.referrals(current_user.id),
+                           whatsapp_url=whatsapp_share_url(current_user))
 
-@app.route('/inventory-products-categories-update', methods=['POST'])
+
+@app.route('/earnings')
 @login_required
-def inventoryProductsCategoriesUpdate():    
-    return ProductsCategories(db)()
+def earnings():
+    portal = Portal(db)
+    labels, values = portal.monthly_trend(current_user.id)
+    return render_template('earnings.html', page_title='My Earnings', menu='earnings',
+                           summary=portal.summary(current_user.id),
+                           commissions=portal.commissions(current_user.id),
+                           labels=labels, values=values, settings=portal.settings())
 
-@app.route('/inventory-products', methods=['GET', 'POST'])
+
+@app.route('/payouts', methods=['GET', 'POST'])
 @login_required
-def inventoryProducts():
-    return Products(db)()
+def payouts():
+    portal = Portal(db)
+    if request.method == 'POST':
+        if not current_user.is_approved:
+            flash('Your account must be active before you can request a payout.', 'error')
+        else:
+            amount, error = portal.request_payout(current_user)
+            if error:
+                flash(error, 'error')
+            else:
+                flash(f"Payout of KSh {Helper.money(amount)} requested. Payments are made via M-PESA within 1-2 working days.", 'success')
+        return redirect(url_for('payouts'))
+    return render_template('payouts.html', page_title='Payouts', menu='payouts',
+                           summary=portal.summary(current_user.id),
+                           payouts=portal.payouts(current_user.id), settings=portal.settings())
 
-@app.route('/inventory-products-update', methods=['POST'])
+
+@app.route('/leaderboard')
 @login_required
-def inventoryProductsUpdate():    
-    return Products(db)()
+def leaderboard():
+    period = 'all' if request.args.get('period') == 'all' else 'month'
+    portal = Portal(db)
+    return render_template('leaderboard.html', page_title='Agent Leaderboard', menu='leaderboard',
+                           period=period, rows=portal.leaderboard(period),
+                           my_rank=portal.rank_of(current_user.id, period))
 
-@app.route('/stock-take', methods=['GET', 'POST'])
+
+@app.route('/share')
 @login_required
-def stockTake():
-    return StockTake(db)()
+def share():
+    return render_template('share.html', page_title='Share EasyStock', menu='share',
+                           rank=Portal(db).rank_of(current_user.id),
+                           whatsapp_url=whatsapp_share_url(current_user))
 
-@app.route('/stock-take-update', methods=['POST'])
+
+@app.route('/profile', methods=['GET', 'POST'])
 @login_required
-def stockTakeUpdate():    
-    return StockTake(db)()
+def profile():
+    agents = Agents(db)
+    if request.method == 'POST':
+        action = request.form.get('action')
+        error = None
+        if action == 'details':
+            error = agents.update_profile(current_user.id, request.form.get('name', ''),
+                                          request.form.get('email'), request.form.get('mpesa_phone', ''))
+            if not error and request.form.get('referral_code', '') != current_user.referral_code:
+                error = agents.update_code(current_user.id, request.form.get('referral_code', ''))
+        elif action == 'password':
+            error = agents.change_password(current_user.id, request.form.get('current_password', ''),
+                                           request.form.get('new_password', ''))
+        flash(error or 'Saved.', 'error' if error else 'success')
+        return redirect(url_for('profile'))
+    return render_template('profile.html', page_title='My Profile', menu='profile',
+                           has_referrals=bool(Portal(db).summary(current_user.id)['total_referrals']),
+                           whatsapp_url=whatsapp_share_url(current_user))
 
-@app.route('/yesterday-stock-report', methods=['GET'])
+
+@app.route('/api/code-available')
 @login_required
-def yesterdayStockReport():    
-    return YesterdayStockReport(db)()
+def code_available():
+    code = Helper.clean_code(request.args.get('code', ''))
+    ok = 4 <= len(code) <= 20 and Agents(db).code_available(code, current_user.id)
+    return jsonify({'code': code, 'available': ok})
 
-@app.route('/inventory-purchases', methods=['GET', 'POST'])
-@login_required
-def inventoryPurchases():
-    return Purchases(db)()
 
-@app.route('/inventory-purchases-update', methods=['POST'])
-@login_required
-def inventoryPurchasesUpdate():
-    return Purchases(db)()
+# ------------------------------------------------------------------ admin
+@app.route('/admin/agents', methods=['GET', 'POST'])
+@admin_required
+def admin_agents():
+    admin = Admin(db)
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action == 'add':
+            f = request.form
+            agent, error = Agents(db).register(f.get('name'), f.get('phone'), f.get('password'),
+                                               f.get('email'), status='ACTIVE')
+            flash(error or f"Agent {agent.name} added. Referral code: {agent.referral_code}",
+                  'error' if error else 'success')
+        elif action in ('activate', 'suspend'):
+            admin.set_status(request.form.get('agent_id', type=int),
+                             'ACTIVE' if action == 'activate' else 'SUSPENDED')
+            flash('Agent updated.', 'success')
+        elif action == 'reset_password':
+            temp = admin.reset_password(request.form.get('agent_id', type=int))
+            flash(f"Temporary password: {temp}  (share it with the agent and ask them to change it)", 'success')
+        return redirect(url_for('admin_agents', **{k: v for k, v in request.args.items()}))
 
-@app.route('/inventory-stock-adjustment', methods=['GET', 'POST'])
-@login_required
-def inventoryStockAdjustment():
-    return StockAdjustment(db)()
+    search = request.args.get('q', '').strip()
+    status = request.args.get('status', '')
+    return render_template('admin/agents.html', page_title='Agents Management', menu='admin_agents',
+                           stats=admin.stats(), agents=admin.agents(search, status),
+                           search=search, status=status)
 
-@app.route('/inventory-stock-adjustment-update', methods=['POST'])
-@login_required
-def inventoryStockAdjustmentUpdate():
-    return StockAdjustment(db)()
 
-@app.route('/customers', methods=['GET', 'POST'])
-@login_required
-def customers():
-    return Customers(db)()
+@app.route('/admin/payouts', methods=['GET', 'POST'])
+@admin_required
+def admin_payouts():
+    admin = Admin(db)
+    if request.method == 'POST':
+        payout_id = request.form.get('payout_id', type=int)
+        if request.form.get('action') == 'paid':
+            error = admin.mark_paid(payout_id, current_user.id, request.form.get('mpesa_ref'))
+        else:
+            error = admin.reject(payout_id, current_user.id, request.form.get('note'))
+        flash(error or 'Payout updated.', 'error' if error else 'success')
+        return redirect(url_for('admin_payouts', status=request.args.get('status', '')))
 
-@app.route('/loyalty-points', methods=['GET', 'POST'])
-@login_required
-def loyaltyPoints():
-    return LoyaltyPoints(db)()
+    status = request.args.get('status', 'REQUESTED')
+    return render_template('admin/payouts.html', page_title='Payout Requests', menu='admin_payouts',
+                           stats=admin.stats(), payouts=admin.payouts(status), status=status)
 
-@app.route('/customer-update', methods=['POST'])
-@login_required
-def customerUpdate():
-    return Customers(db)()
 
-@app.route('/customer-bills', methods=['GET', 'POST'])
-@login_required
-def customerBills():
-    return CustomerBills(db)()
+@app.errorhandler(403)
+def forbidden(_):
+    return render_template('error.html', page_title='Not allowed', message='You do not have access to that page.'), 403
 
-@app.route('/expenses', methods=['GET', 'POST'])
-@login_required
-def expenses():
-    return Expenses(db)()
 
-@app.route('/cashbox', methods=['GET', 'POST'])
-@login_required
-def cashbox():
-    return CashBox(db)()
+@app.errorhandler(404)
+def not_found(_):
+    return render_template('error.html', page_title='Page not found', message='That page does not exist.'), 404
 
-@app.route('/bills-report', methods=['GET'])
-@login_required
-def billsReport():
-    return BillsReport(db)()
-
-@app.route('/sales-report', methods=['GET'])
-@login_required
-def salesReport():
-    return SalesReport(db)()
-
-@app.route('/purchases-report', methods=['GET'])
-@login_required
-def purchasesReport():
-    return PurchasesReport(db)()
-
-@app.route('/expenses-report', methods=['GET'])
-@login_required
-def expensesReport():
-    return ExpensesReport(db)()
-
-@app.route('/profit-and-loss-report', methods=['GET'])
-@login_required
-def profitReport():
-    return ProfitReport(db)()
-
-@app.route('/statement-of-account', methods=['GET'])
-@login_required
-def statementOfAccount():
-    return StatementOfAccount(db)()
-
-@app.route('/statement-of-account/pdf', methods=['GET'])
-@login_required
-def statementOfAccountPdf():
-    return StatementOfAccount(db).download_pdf()
-
-@app.route('/stock-report', methods=['GET'])
-@login_required
-def stockReport():
-    return StockReport(db)()
-
-@app.route('/my-shops', methods=['GET', 'POST'])
-@login_required
-def myShops():
-    return MyShops(db)()
-
-@app.route('/system-users', methods=['GET', 'POST'])
-@login_required
-def systemUsers():
-    return SystemUsers(db)()
-
-@app.route('/system-users-update', methods=['POST'])
-@login_required
-def systemUserUpdate():
-    return SystemUsers(db)()
-
-@app.route('/companies', methods=['GET', 'POST'])
-@login_required
-def companies():
-    return Companies(db)()
-
-@app.route('/company-shops', methods=['GET'])
-@login_required
-def companyShops():
-    return CompanyShops(db)()
-
-@app.route('/account-profile', methods=['GET', 'POST'])
-@login_required
-def accountProfile():
-    return AccountProfile(db)()
-
-@app.route('/packages', methods=['GET', 'POST'])
-@login_required
-def ourPackages():
-    return OurPackages(db)()
-
-@app.route('/share-android-app', methods=['GET'])
-@login_required
-def shareAndroidApp():
-    return render_template('share-android-app.html', page_title='Download > Android App')
-
-@app.route('/download/android', methods=['GET'])
-def download_android():
-    return send_from_directory('static/bundles', 'EasyStock_V2.3.1.apk', as_attachment=True)
 
 if __name__ == '__main__':
-    debug_mode = os.getenv('IS_DEBUG', False) in ['True', '1', 't']
-    app_port = int(os.getenv('APP_PORT', 5000))
-    if debug_mode:
-        app.run(debug=debug_mode, port=app_port)
-    else:
-        app.run()
+    app.run(debug=IS_DEBUG, port=int(os.getenv('APP_PORT', 5001)))

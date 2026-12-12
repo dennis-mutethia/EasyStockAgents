@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import stat, badge, empty with context %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-stats">
+        {{ stat('account-multiple', stats.total_agents, 'Total agents') }}
+        {{ stat('check-circle', stats.active_agents, 'Active', 'gain') }}
+        {{ stat('clock', stats.pending_agents, 'Awaiting approval', 'accent') }}
+        {{ stat('cash-multiple', 'KSh ' ~ money(stats.total_commissions), 'Total commissions', 'info') }}
+    </div>
+
+    <div class="ag-card ag-gap">
+        <div class="head-row">
+            <h3>All agents</h3>
+            <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addModal"><i class="mdi mdi-account-plus"></i> Add agent</button>
+        </div>
+        <form method="GET" class="form-inline" style="gap:8px;margin-bottom:10px">
+            <input class="form-control" style="flex:1;min-width:160px" name="q" placeholder="Search name, phone or code" value="{{ search }}">
+            <select class="form-control" name="status" onchange="this.form.submit()">
+                <option value="">All status</option>
+                {% for s in ['ACTIVE', 'PENDING', 'SUSPENDED'] %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|title }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-default" type="submit"><i class="mdi mdi-magnify"></i></button>
+        </form>
+
+        {% if agents %}
+        <div class="ag-table-wrap">
+            <table style="min-width:720px">
+                <thead><tr><th>Agent</th><th>Code</th><th class="num">Referrals</th><th class="num">Paid</th><th class="num">Earnings</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for a in agents %}
+                    <tr>
+                        <td>{{ a.name }}<br><span class="ag-muted">{{ a.phone }}</span></td>
+                        <td>{{ a.referral_code }}</td>
+                        <td class="num">{{ a.referrals }}</td>
+                        <td class="num">{{ a.paid_customers }}</td>
+                        <td class="num">KSh {{ money(a.earnings) }}</td>
+                        <td>{{ badge(a.status) }}</td>
+                        <td>
+                            <form method="POST" style="display:flex;gap:4px;flex-wrap:wrap">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="agent_id" value="{{ a.id }}">
+                                {% if a.status != 'ACTIVE' %}<button class="btn btn-xs btn-success" name="action" value="activate" type="submit">Activate</button>{% endif %}
+                                {% if a.status != 'SUSPENDED' %}<button class="btn btn-xs btn-danger" name="action" value="suspend" type="submit"
+                                    onclick="return confirm('Suspend {{ a.name|e }}? They will be logged out.')">Suspend</button>{% endif %}
+                                <button class="btn btn-xs btn-default" name="action" value="reset_password" type="submit"
+                                    onclick="return confirm('Generate a new temporary password for {{ a.name|e }}?')">Reset password</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}{{ empty('account-search', 'No agents match.') }}{% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document"><div class="modal-content">
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add">
+            <div class="modal-header"><h5>Add agent</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+            <div class="modal-body">
+                <div class="form-group"><input class="form-control" name="name" placeholder="Full name" required></div>
+                <div class="form-group"><input class="form-control" name="phone" placeholder="Phone (07XXXXXXXX)" required inputmode="tel" data-phone></div>
+                <div class="form-group"><input class="form-control" name="email" type="email" placeholder="Email (optional)"></div>
+                <div class="form-group"><input class="form-control" name="password" placeholder="Temporary password (min 6)" minlength="6" required></div>
+                <p class="ag-hint">Agents you add are active immediately. Share the password with them and ask them to change it.</p>
+            </div>
+            <div class="modal-footer"><button class="btn btn-success" type="submit">Add agent</button></div>
+        </form>
+    </div></div>
+</div>
+{% endblock %}

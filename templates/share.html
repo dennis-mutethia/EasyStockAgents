@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import linkbox with context %}
+{% block content %}
+<div class="ag-wrap">
+    <div class="ag-card tint-brand" style="text-align:center">
+        <h3 style="justify-content:center"><i class="mdi mdi-bullhorn"></i>Your referral code</h3>
+        <div class="ag-code">{{ current_user.referral_code }}</div>
+        {{ linkbox(current_user, 'share-link') }}
+        <a class="ag-btn-wa" href="{{ whatsapp_url }}" target="_blank" rel="noopener"><i class="mdi mdi-whatsapp"></i>Share on WhatsApp</a>
+        <a class="ag-btn-outline" href="#" data-copy="#share-link" onclick="return false"><i class="mdi mdi-share-variant"></i>Copy link</a>
+    </div>
+    {% if rank %}
+    <div class="ag-card tint-accent ag-gap" style="display:flex;justify-content:space-between;align-items:center">
+        <div><b><i class="mdi mdi-trophy" style="color:#e0a100"></i> Your rank this month</b><div class="ag-muted">Keep referring to climb the leaderboard!</div></div>
+        <b style="font-size:24px">#{{ rank }}</b>
+    </div>
+    {% endif %}
+    <div class="ag-card ag-gap">
+        <h3>How it works</h3>
+        <p class="ag-muted" style="margin:0">1. Share your link or code with shop owners.<br>
+        2. They sign up on EasyStock using it.<br>
+        3. When they subscribe, you earn commission, and again on every renewal.</p>
+    </div>
+</div>
+{% endblock %}

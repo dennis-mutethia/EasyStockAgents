@@ -1,0 +1,141 @@
+/* EasyStock Agents: components built on the shared EasyStock theme tokens
+   (--brand, --accent, --surface, --line ... are defined in easystock-theme.css). */
+
+/* ---------- App bar: signed-in agent ---------- */
+#main-wrapper .topbar { position: fixed; }
+.ag-topbar-user {
+  position: absolute; top: 0; right: 12px; height: var(--bar-h);
+  display: flex; align-items: center; gap: 8px; color: #fff;
+}
+.ag-topbar-name { font-size: 13.5px; font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent); color: #3b2800; font-size: 12px; font-weight: 800;
+}
+@media (max-width: 575.98px) { .ag-topbar-name { display: none; } }
+
+.ag-menu-heading { padding: 14px 18px 4px; color: var(--ink-3); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.ag-page-sub { margin: 4px 0 0; color: var(--ink-3); font-size: 14px; }
+
+/* ---------- Layout ---------- */
+.ag-wrap { padding: 0 14px 18px; max-width: 1100px; }
+.ag-grid { display: grid; gap: 12px; }
+.ag-grid.cols-2 { grid-template-columns: 1fr; }
+@media (min-width: 768px) { .ag-grid.cols-2 { grid-template-columns: 1fr 1fr; } }
+.ag-gap { margin-top: 14px; }
+
+/* ---------- Stat tiles ---------- */
+.ag-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 768px) { .ag-stats { grid-template-columns: repeat(4, 1fr); } }
+.ag-stat {
+  padding: 14px 10px; text-align: center;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.ag-stat .ico {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--brand-tint); color: var(--brand); font-size: 22px;
+}
+.ag-stat.accent .ico { background: var(--accent-tint); color: var(--warn); }
+.ag-stat.gain .ico   { background: var(--gain-tint);   color: var(--gain); }
+.ag-stat.info .ico   { background: #e6edf7; color: #2a4e80; }
+.ag-stat .val { margin-top: 8px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.ag-stat .lbl { margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+
+/* ---------- Cards ---------- */
+.ag-card {
+  padding: 16px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.ag-card h3 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.ag-card h3 i { color: var(--brand); font-size: 20px; }
+.ag-card.tint-brand  { background: var(--brand-tint); border-color: #bddcd9; }
+.ag-card.tint-accent { background: var(--accent-tint); border-color: #f0d08a; }
+.ag-card .head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.ag-card .head-row h3 { margin: 0; }
+.ag-muted { color: var(--ink-3); font-size: 13px; }
+
+/* ---------- Link / code box ---------- */
+.ag-linkbox { display: flex; gap: 6px; margin: 8px 0 10px; }
+.ag-linkbox input {
+  flex: 1; min-width: 0; height: 42px; padding: 0 12px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font-size: 14px;
+}
+.ag-linkbox button { width: 46px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--brand); font-size: 20px; }
+.ag-code { margin: 4px 0 8px; font-size: 30px; font-weight: 800; letter-spacing: -.02em; color: var(--brand-deep); word-break: break-all; }
+.ag-btn-wa, .ag-btn-outline {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 46px; border-radius: var(--radius-sm);
+  font-size: 15px; font-weight: 700;
+}
+.ag-btn-wa { background: #1e9e55; border: 0; color: #fff !important; }
+.ag-btn-wa:hover { background: #17874a; }
+.ag-btn-outline { background: var(--surface); border: 1.5px solid var(--brand); color: var(--brand) !important; margin-top: 8px; }
+
+/* ---------- Commission plan ---------- */
+.ag-plan { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 0; font-size: 15px; }
+.ag-plan b { font-size: 20px; }
+.ag-plan small { color: var(--ink-3); display: block; font-size: 12px; }
+
+/* ---------- Badges ---------- */
+.ag-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ag-badge.paid, .ag-badge.active { background: var(--gain-tint); color: var(--gain); }
+.ag-badge.trial, .ag-badge.pending, .ag-badge.requested { background: var(--accent-tint); color: var(--warn); }
+.ag-badge.expired, .ag-badge.suspended, .ag-badge.rejected { background: var(--loss-tint); color: var(--loss); }
+.ag-badge.available { background: var(--brand-tint); color: var(--brand-ink); }
+
+/* ---------- Tables ---------- */
+.ag-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ag-table-wrap table { min-width: 0; }
+.ag-table-wrap th, .ag-table-wrap td { padding: 9px 7px; }
+.ag-table-wrap td.num, .ag-table-wrap th.num { text-align: right; }
+.ag-empty { padding: 22px 8px; text-align: center; color: var(--ink-3); font-size: 14px; }
+.ag-empty i { display: block; font-size: 34px; color: var(--line-strong); margin-bottom: 4px; }
+.ag-link { font-weight: 700; font-size: 13.5px; }
+
+/* ---------- Payout box ---------- */
+.ag-payout { text-align: center; }
+.ag-payout .big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; color: var(--brand-deep); }
+.ag-payout .btn { width: 100%; min-height: 46px; margin-top: 10px; }
+
+/* ---------- Leaderboard podium ---------- */
+.ag-podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; align-items: end; margin: 6px 0 16px; }
+.ag-pod {
+  padding: 12px 6px 14px; text-align: center; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.ag-pod.first  { background: #fff3c4; border-color: #f0d08a; padding-top: 18px; padding-bottom: 20px; }
+.ag-pod.second { background: #eceff0; }
+.ag-pod.third  { background: #fbe3d3; border-color: #f2c7a8; }
+.ag-pod .crown { color: #e0a100; font-size: 26px; line-height: 1; }
+.ag-pod .ag-avatar { width: 44px; height: 44px; font-size: 15px; background: var(--brand); color: #fff; margin: 4px 0; }
+.ag-pod .nm { font-size: 13.5px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.ag-pod .ct { font-size: 12px; color: var(--ink-2); }
+.ag-pod .rk { margin-top: 6px; font-weight: 800; font-size: 15px; }
+tr.ag-me td { background: var(--accent-tint) !important; font-weight: 700; }
+
+/* ---------- Segmented tabs ---------- */
+.ag-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.ag-seg { display: inline-flex; padding: 3px; background: #e7f0ee; border-radius: 999px; }
+.ag-seg a { white-space: nowrap; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.ag-seg a.on { background: var(--brand); color: #fff !important; }
+
+/* ---------- Forms ---------- */
+.ag-card label { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 10px 0 4px; display: block; }
+.ag-card .btn-block { min-height: 46px; margin-top: 14px; }
+.ag-hint { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
+.ag-hint.ok { color: var(--gain); font-weight: 600; }
+.ag-hint.bad { color: var(--loss); font-weight: 600; }
+
+/* ---------- Chart ---------- */
+.ag-chart { position: relative; height: 220px; }
+
+/* ---------- Sign in extras ---------- */
+body.es-auth .ag-tabs { display: flex; gap: 6px; margin-bottom: 16px; padding: 3px; background: #e7f0ee; border-radius: 12px; }
+body.es-auth .ag-tabs a { flex: 1; padding: 9px 0; border-radius: 10px; text-align: center; font-weight: 700; font-size: 14px; color: var(--ink-2); }
+body.es-auth .ag-tabs a.on { background: var(--surface); color: var(--brand-deep); box-shadow: var(--shadow); }
+body.es-auth .auth-brand img { border-radius: 50%; }
+body.es-auth .auth-note { margin-top: 12px; font-size: 12.5px; color: var(--ink-3); text-align: center; }

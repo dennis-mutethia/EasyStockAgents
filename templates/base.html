@@ -11,79 +11,13 @@
         {% include 'aside.html' %}
         {% include 'header.html' %}
 
-        {% block content %}
-        <!-- Default content goes here -->
-        {% endblock %}
+        {% block content %}{% endblock %}
+        </div><!-- /page-wrapper (opened in header.html) -->
     </div>
 
     {% include 'footer.html' %}
-
-    <script>
-        // Tap outside the menu drawer (the dimmed area) to close it
-        document.addEventListener("DOMContentLoaded", function () {
-            var wrapper = document.getElementById("main-wrapper");
-            if (!wrapper) return;
-            wrapper.addEventListener("click", function (event) {
-                if (event.target === wrapper && wrapper.classList.contains("show-sidebar")) {
-                    wrapper.classList.remove("show-sidebar");
-                    var icon = document.querySelector(".nav-toggler i");
-                    if (icon) icon.classList.add("ti-menu");
-                }
-            });
-        });
-    </script>
-
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function (form) {
-                form.addEventListener("submit", function (event) {
-                    // Prevent duplicate submissions
-                    if (form.dataset.submitting === "true") {
-                        event.preventDefault();
-                        return;
-                    }
-
-                    // Preserve native form validation
-                    if (!form.checkValidity()) {
-                        return;
-                    }
-
-                    // Identify the button that triggered submission
-                    const submitter = event.submitter;
-
-                    // Preserve its name/value before disabling buttons
-                    if (submitter && submitter.name) {
-                        let hidden = form.querySelector('input[data-submit-action="true"]');
-
-                        if (!hidden) {
-                            hidden = document.createElement("input");
-                            hidden.type = "hidden";
-                            hidden.dataset.submitAction = "true";
-                            form.appendChild(hidden);
-                        }
-
-                        hidden.name = submitter.name;
-                        hidden.value = submitter.value;
-                    }
-
-                    // Lock the form against repeated submissions
-                    form.dataset.submitting = "true";
-
-                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
-                        button.disabled = true;
-
-                        if (button.tagName === "BUTTON") {
-                            button.textContent = "Processing...";
-                        } else {
-                            button.value = "Processing...";
-                        }
-                    });
-                });
-            });
-        });
-    </script>
-
-
+    {% include 'scripts.html' %}
+    {% block scripts %}{% endblock %}
 </body>
 
 </html>

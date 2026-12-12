@@ -1,12 +1,12 @@
-<!-- Page wrapper -->
 <div class="page-wrapper">
     <div class="page-head">
-        {% if current_user.license.validity < 4 and page_title != 'Our Packages' %}
+        {% if not current_user.is_approved %}
         <div class="license-banner" role="alert">
-            Your license will expire in {{ current_user.license.validity }} days.
-            <a href="{{ url_for('ourPackages') }}">Renew now</a> to avoid interruptions, or contact support on
-            <a href="https://wa.me/254105565532" title="Whatsapp +254 105 56 55 32">WhatsApp 0105 56 55 32</a>.
+            Your agent account is <strong>awaiting approval</strong>. You can explore the portal, but your referral code
+            will only work once we activate you. Questions?
+            <a href="https://wa.me/{{ support_whatsapp }}">WhatsApp us</a>.
         </div>
         {% endif %}
         <h1 class="page-title">{{ page_title }}</h1>
+        {% if page_sub %}<p class="ag-page-sub">{{ page_sub }}</p>{% endif %}
     </div>
