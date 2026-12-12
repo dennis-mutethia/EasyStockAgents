@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card">
+    <form id="filter-frm" method="GET" class="row">
+        <div class="col-5">
+            <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="from_date" name="from_date"
+                required="required" value="{{ from_date }}" max="{{ current_date }}" />
+        </div>
+        <div class="col-2 text-center">
+            <label class="text-white">TO</label>
+        </div>
+        <div class="col-5">
+            <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="to_date" name="to_date"
+                required="required" value="{{ to_date }}" max="{{ current_date }}" />
+        </div>
+    </form>
+</div>
+
+<div class="container-fluid card table-responsive">
+    <table class="table-bordered table-striped"> 
+        <style>
+            th, td {
+                font-size: x-small;
+            }
+        </style>      
+        <thead>
+            <tr>
+                <th class="text-center">DATE</th>
+                <th class="text-center">EXPENSE</th>
+                <th class="text-center">CREATED BY</th>
+                <th class="text-center">AMOUNT</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set ns = namespace(total=0) %}
+            {% for expense in expenses %}
+            {% set ns.total = ns.total + expense.amount %}
+            <tr>
+                <td>{{ expense.date }}</td>
+                <td>{{ expense.name }}</td>
+                <td>{{ expense.user_name or 'Deleted User' }}</td>
+                <td class="text-right">{{ helper.format_number_with_commas(expense.amount) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th class="text-center" colspan="3"><b><u>TOTAL EXPENSES</u></b></th>
+                <th class="text-right"><b><u>{{ helper.format_number_with_commas(ns.total) }}</u></b></th>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+<script>
+    function applyFilter() {
+        $("#filter-frm").submit();
+    }
+
+</script>
+
+{% endblock %}

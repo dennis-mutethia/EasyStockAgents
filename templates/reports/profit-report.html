@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card">
+    <form id="filter-frm" method="GET" class="row">
+        <div class="col-5">
+            <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="from_date" name="from_date"
+                required="required" value="{{ from_date }}" max="{{ max_date }}" />
+        </div>
+        <div class="col-2 text-center">
+            <label class="text-white">TO</label>
+        </div>
+        <div class="col-5">
+            <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="to_date" name="to_date"
+                required="required" value="{{ to_date }}" max="{{ max_date }}" />
+        </div>
+    </form>
+</div>
+
+<div class="container-fluid card table-responsive">
+    <table class="table-bordered table-striped"> 
+        <style>
+            th, td {
+                font-size: x-small;
+            }
+        </style>      
+        <thead>
+            <tr>
+                <th class="text-center">DATE</th>
+                <th class="text-center">SALES</th>
+                <th class="text-center">COST</th>
+                <th class="text-center">GROSS PROFIT</th>
+                <th class="text-center">EXPENSES</th>
+                <th class="text-center">NET PROFIT</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set ns = namespace(total_sales=0, total_cost=0, total_gross_profit=0, total_expenses=0, total_net_profit=0) %}
+            {% for profit in profits %}
+            {% set ns.total_sales = ns.total_sales + profit.sales %}
+            {% set ns.total_cost = ns.total_cost + profit.cost %}
+            {% set ns.total_gross_profit = ns.total_gross_profit + profit.gross_profit %}
+            {% set ns.total_expenses = ns.total_expenses + profit.expenses %}
+            {% set ns.total_net_profit = ns.total_net_profit + profit.net_profit %}
+            <tr>
+                <td>{{ profit.report_date }}</td>
+                <td class="text-right">{{ helper.format_number_with_commas(profit.sales) }}</td>
+                <td class="text-right">{{ helper.format_number_with_commas(profit.cost) }}</td>
+                <td class="text-right">{{ helper.format_number_with_commas(profit.gross_profit) }}</td>
+                <td class="text-right">{{ helper.format_number_with_commas(profit.expenses) }}</td>
+                <td class="text-right">{{ helper.format_number_with_commas(profit.net_profit) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th class="text-center"><b><u>TOTALS</u></b></th>
+                <th class="text-right"><b><u>{{ helper.format_number_with_commas(ns.total_sales) }}</u></b></th>
+                <th class="text-right"><b><u>{{ helper.format_number_with_commas(ns.total_cost) }}</u></b></th>
+                <th class="text-right"><b><u>{{ helper.format_number_with_commas(ns.total_gross_profit) }}</u></b></th>
+                <th class="text-right"><b><u>{{ helper.format_number_with_commas(ns.total_expenses) }}</u></b></th>
+                <th class="text-right"><b><u>{{ helper.format_number_with_commas(ns.total_net_profit) }}</u></b></th>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+<script>
+    function applyFilter() {
+        $("#filter-frm").submit();
+    }
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card">
+    <form id="filter-frm" method="GET" class="row">        
+        <input type="hidden" name="cashier_id" value="{{ selected_cashier or '' }}" />
+        <div class="col-6">
+            <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="report_date" name="report_date"
+                required="required" value="{{ report_date }}" max="{{ max_date }}" {{ 'disabled' if current_user.user_level.id not in [0, 1, 2]  }} />
+        </div>
+        {% if current_user.user_level.id in [0, 1, 2, 3] %}
+        <div class="col-6">
+            <a href="#" class="btn btn-xs btn-primary btn-flat" style="width: 100%; font-weight: bold;" data-toggle="modal"
+                data-target="#newModal">Update CashBox</a>
+        </div>
+        {% endif %}
+    </form>
+
+</div>
+
+<div class="container-fluid card table-responsive">
+    <table class="table-striped es-ledger">
+        <tbody>
+            <tr style="border-top: 2px solid white;"><th class="text-right">TOTAL SALES</th><th class="text-right" style="width: 20%; border-left: double;">{{ helper.format_number_with_commas(today.total_sales) }}</th><th></th></tr>
+            <tr><td class="text-right">(Add) PAID DEBTS</td><td class="text-right" style="width: 20%; border-left: double;">+ {{ helper.format_number_with_commas(today.paid_bills) }}</td><td></td></tr>
+            <tr><td class="text-right">(Less) NEW DEBTS</td><td class="text-right" style="width: 20%; border-left: double;">- {{ helper.format_number_with_commas(today.new_bills) }}</td><td></td></tr>
+            <tr><td class="text-right">(Less) EXPENSES</td><td class="text-right" style="width: 20%; border-left: double;">- {{ helper.format_number_with_commas(today.total_expenses) }}</td><td></td></tr>
+            <tr><td class="text-right">(Less) POINTS REDEEMED</td><td class="text-right" style="width: 20%; border-left: double;">- {{ helper.format_number_with_commas(today.total_points_redeemed) }}</td><td></td></tr>
+            <tr style="border-top: 2px solid white;"><th class="text-right">TOTAL EXPECTED AMOUNT</th><th class="text-right" style="width: 20%; border-left: double;"> {{ helper.format_number_with_commas(total_expected) }}</th><th></th></tr>
+            <tr><th class="text-right">CASH RECEIVED</th><th style=" border-left: double;"></th><th class="text-right">{{ helper.format_number_with_commas(today.cash) }}</th></tr>
+            <tr><th class="text-right">MPESA RECEIVED</th><th style=" border-left: double;"></th><th class="text-right">{{ helper.format_number_with_commas(today.mpesa) }}</th></tr>
+            <tr style="border-top: 2px solid white;"><th class="text-right">TOTAL RECEIVED AMOUNT</th><th style=" border-left: double;"></th><th class="text-right" style="width: 20%;">{{ helper.format_number_with_commas(total_received) }}</th></tr>
+            <tr><td><br /></td><td style=" border-left: double;"></td></tr>
+            <tr style="border-bottom: 2px solid white;"><th class="text-right">DIFFERENCE:</th><th class="text-right" style="width: 20%;  border-left: double;">{{ helper.format_number_with_commas(total_diff) }}</th>
+                <th class="text-right" style="color: {{ 'red' if total_diff < 0 else 'lime' }}">
+                    {% if total_diff < 0 %} 
+                    SHORT
+                    {% elif total_diff > 0 %} 
+                    EXCESS
+                    {% endif %}
+                </th>
+            </tr>
+        </tbody>
+    </table>
+
+</div>
+
+<div class="container-fluid card table-responsive">
+            <form id="cashier-filter-frm" method="GET" class="row mb-2">
+        <input type="hidden" name="report_date" value="{{ report_date }}" />
+<div class="col-8">
+            <h5 class="text-white text-center"><u>Monthly Trend</u></h5>
+        </div>
+<div class="col-4">
+            <select name="cashier_id" class="form-control input-sm" onchange="this.form.submit()">
+                <option value="">All Cashiers</option>
+                {% for c in cashiers %}
+                <option value="{{ c[0] }}" {{ 'selected' if selected_cashier == c[0] }}>{{ c[1] }}</option>
+                {% endfor %}
+            </select>
+</div>
+             
+            </form>
+       
+
+    <table class="table-bordered table-striped"> 
+        <style>
+            th, td {
+                font-size: x-small;
+            }
+        </style>      
+        <thead>
+            <tr>
+                <th class="text-center">DATE</th>
+                <th class="text-center">CASHIER</th>
+                <th class="text-center">EXPECTED AMOUNT</th>
+                <th class="text-center">TOTAL RECEIVED</th>
+                <th class="text-center" colspan="2">DIFFERENCE</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set ns = namespace(total_expected=0, total_received=0, total_diff=0) %}
+            {% for datum in data %}
+
+            {% set total_expected = datum.total_sales + datum.paid_bills - datum.new_bills - datum.total_expenses - datum.total_points_redeemed %}
+            {% set total_received =datum.cash + datum.mpesa %}
+            {% set ns.total_expected = ns.total_expected + total_expected %}    
+            {% set ns.total_received = ns.total_received + total_received %}   
+            {% set diff = total_received - total_expected %}
+            {% set ns.total_diff = ns.total_diff + diff %}  
+
+            <tr>
+                <td>{{ datum.date }}</td>
+                <td class="text-center">{{ datum.cashier_name or '-' }}</td>
+                <td class="text-center">{{ helper.format_number_with_commas(total_expected) }}</td>
+                <td class="text-center">{{ helper.format_number_with_commas(total_received) }}</td>
+                <td class="text-center">{{ helper.format_number_with_commas(diff) }}</td>
+                <td class="text-center" style="color: {{ 'red' if diff < 0 else 'lime' }}">
+                    {% if diff < 0 %} 
+                    SHORT
+                    {% elif diff > 0 %} 
+                    EXCESS
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th class="text-center">TOTALS</th>
+                <th></th>
+                <th class="text-center">{{ helper.format_number_with_commas(ns.total_expected)}}</th>
+                <th class="text-center">{{ helper.format_number_with_commas(ns.total_received)}}</th>
+                <th class="text-center">{{ helper.format_number_with_commas(ns.total_diff)}}</th>
+                <th class="text-center" style="color: {{ 'red' if ns.total_diff < 0 else 'lime' }}">
+                    {% if ns.total_diff < 0 %} 
+                    SHORT
+                    {% elif ns.total_diff > 0 %} 
+                    EXCESS
+                    {% endif %}
+                </th>
+            </tr>
+        </tfoot>
+    </table><br />
+
+
+<div class="modal fade" id="newModal" tabindex="-1" role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST" class="form-horizontal">
+                <input type="hidden" id="report_date" name="report_date" value="{{ report_date }}" />
+                <div class="modal-header text-center">
+                    <h5 class="text-center">Update Cashbox</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">Cashier:</label>
+                        <div class="col-9">
+                            <select name="cashier_id" id="cashier_id" required="required" class="form-control input-sm">
+                                <option value="">Select Cashier @ Counter</option>
+                                {% for c in cashiers %}
+                                <option value="{{ c[0] }}" {{ 'selected' if today and today.cashier_id == c[0] }}>{{ c[1] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group row">                        
+                        <label class="col-3 text-end control-label col-form-label">Cash:</label>
+                        <div class="col-9">
+                            <input required="required" type="number" name="cash" id="cash" value="{{ helper.format_number(today.cash) if today.cash and today.cash>0 else ''  }}" min="0" onkeyup="updateReceived()"
+                                class="form-control input-sm" placeholder="Enter Cash Amount">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">MPesa:</label>
+                        <div class="col-9">
+                            <input required="required" type="number" name="mpesa" id="mpesa" value="{{ helper.format_number(today.mpesa) if today.mpesa and today.mpesa>0 else '' }}" min="0" onkeyup="updateReceived()"
+                                class="form-control input-sm" placeholder="Enter Mpesa Amount">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-9 text-end control-label col-form-label">TOTAL RECEIVED:</label>
+                        <div class="col-3 text-right" id="total_received">{{ helper.format_number_with_commas(total_received)}}</div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-9 text-end control-label col-form-label">TOTAL EXPECTED:</label>
+                        <div class="col-3 text-right" id="total_expected">{{ helper.format_number_with_commas(total_expected)}}</div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-9 text-end control-label col-form-label">DIFFERENCE:</label>
+                        <div class="col-3 text-right" id="total_diff">{{ helper.format_number_with_commas(total_diff)}}</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" id="action" name="action" value="update"
+                        class="btn btn-success">Update Cashbox</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+<script>
+    function applyFilter(page) {
+        $("#filter-frm").submit();
+    }
+
+    function updateReceived(){
+        let cash = parseFloat( $("#cash").val());
+        let mpesa = parseFloat($("#mpesa").val());
+        let total_expected = parseFloat($("#total_expected").html().replace(',',''));
+        let total_received = (!isNaN(cash) ? cash : 0) + (!isNaN(mpesa) ? mpesa : 0);
+        let total_diff = total_received - total_expected;
+        $("#total_received").html(total_received.toLocaleString());  
+        $("#total_diff").html(total_diff.toLocaleString());          
+    }
+</script>
+
+{% endblock %}

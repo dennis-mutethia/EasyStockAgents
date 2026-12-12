@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card">
+        <table class="table-striped table-bordered table-condensed">
+            <style>
+                th,
+                td {
+                    font-size: x-small;
+                }
+            </style>
+            <thead>
+                <tr>
+                    <th>NAME<br />
+<sup>[ROLE]</sup></th>
+                    <th>PHONE</th>
+                    <th>ATTACHED SHOP
+</th>
+                    <th class="text-center" colspan="3">
+                        <a href="#" class="btn btn-xs btn-primary btn-flat" style="width: 100%" data-toggle="modal"
+                            data-target="#newModal">Add New User</a>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr title="{{ user.user_level.description }}">
+                    <td>{{ user.name }}<br />
+                    <sup>[{{ user.user_level.name }}]</sup></td>
+                    <td>{{ user.phone }}</td>
+                    <td>{{ user.shop.name }}
+</td>
+
+                    <td class="text-center">
+                        <a href="#" onclick='resetPassword({{ user.phone | tojson }}, {{ user.name | tojson }})'
+                            data-toggle="modal" data-target="#resetModal" {% if user.user_level.id <
+                            current_user.user_level.id %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
+                            <i class="mdi mdi-lock-open" style="color: orange"
+                                title="Reset {{ user.name }} Password"></i>
+                        </a>
+                    </td>
+
+                    <td class="text-center">
+                        <a href="#"
+                            onclick='editUser({{ user.id | tojson }}, {{ user.name | tojson }}, {{ user.phone | tojson }}, {{ user.shop.name | tojson }}, {{ user.user_level.name | tojson }})'
+                            data-toggle="modal" data-target="#newModal" {% if user.user_level.id <
+                            current_user.user_level.id %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
+                            <i class="mdi mdi-border-color" title="Edit {{ user.name }}"></i>
+                        </a>
+                    </td>
+
+                    <td class="text-center">
+                        <a href="#" onclick='deleteItem({{ user.id | tojson }}, {{ user.name | tojson }})'
+                            data-toggle="modal" data-target="#deleteModal" {% if user.user_level.id <
+                            current_user.user_level.id %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
+                            <i class="mdi mdi-delete" style="color: red" title="Delete {{ user.name }}"></i>
+                        </a>
+                    </td>
+
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+</div>
+
+<div class="container-fluid card">
+        <h5 class="text-white text-center"><u>User Roles Explained</u></h5>
+        <table class="table table-striped table-bordered table-condensed">
+            <thead>
+                <tr>
+                    <th>ROLE NAME</th>
+                    <th class="text-center">MODULES & PERMISSIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user_level in user_levels %}
+                <tr>           
+                    <td>{{ user_level.name }}</td>
+                    <td>{{ user_level.description | safe }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+<div class="modal fade" id="newModal" tabindex="-1" role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST" class="form-horizontal">
+                <input type="hidden" id="edit_id" name="id" />
+                <div class="modal-header">
+                    <h5 class="modal-title text-center" id="newModalLabel"><span id="user_header">Add New</span> System
+                        User</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group row">
+                        <label class="col-4 text-end control-label col-form-label">Name:</label>
+                        <div class="col-8">
+                            <input required="required" type="text" name="name" id="edit_name"
+                                class="form-control input-sm" placeholder="Enter User Name">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-4 text-end control-label col-form-label">Phone:</label>
+                        <div class="col-8">
+                            <input required="required" type="number" name="phone" id="edit_phone" min="100000000"
+                                max="999999999" class="form-control input-sm" placeholder="Enter User Phone">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-sm-12">
+                            <input type="text" name="password" id="edit_password"
+                                class="form-control input-sm text-center"
+                                placeholder="Default Password will be same as Phone No." disabled>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-6 text-end control-label col-form-label">Select Attached Shop:</label>
+                        <div class="col-6">
+                            <select name="shop_id" id="edit_shop" class="form-control input-sm">
+                                {% for company_shop in company_shops %}
+                                <option value="{{ company_shop.id }}">{{ company_shop.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-6 text-end control-label col-form-label">Select User Level:</label>
+                        <div class="col-6">
+                            <select name="user_level_id" id="edit_user_level" class="form-control input-sm">
+                                {% for user_level in user_levels %}
+                                {% if user_level.id >= current_user.user_level.id%}
+                                <option value="{{ user_level.id }}">{{ user_level.name }}</option>
+                                {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" id="action" name="action" value="add" class="btn btn-success">Save
+                        User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="resetModal" tabindex="-1" role="dialog" aria-labelledby="resetModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST">
+                <input type="hidden" id="reset_u_phone" name="phone" />
+                <div class="modal-header">
+                    <h5 class="modal-title text-center" id="resetModalLabel">Are you Sure You want to Reset <code
+                            class="text-xs" style="color: black;" id="reset_user_name"></code> Password?
+                    </h5>
+                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div style="color: black" class="modal-body">Select "Confirm Reset Password" below if you want to reset
+                    <code class="text-xs" style="color: black;" id="reset_user_name_2"></code> Password to default -
+                    Same as Phone Number.
+                    <p style="color: red">This action is not reversible!!</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-danger" type="button" data-dismiss="modal">Cancel</button>
+                    <button id="submit_reset_password" name="action" value="reset_password"
+                        class="btn btn-primary float-end">Confirm Reset Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST">
+                <input type="hidden" id="delete_user_id" name="id" />
+                <div class="modal-header">
+                    <h5 class="modal-title text-center" id="deleteModalLabel">Are you Sure You want to Delete User -
+                        <code class="text-xs" style="color: black;" id="delete_user_name"></code>?</h5>
+                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div style="color: black" class="modal-body">Select "Confirm Delete" below if you want to delete
+                    User - <code class="text-xs" style="color: black;" id="delete_user_name_2"></code> from the System.
+                    <p style="color: red">This action is not reversible!!</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" type="button" data-dismiss="modal">Cancel</button>
+                    <button id="submit_delete_item" name="action" value="delete"
+                        class="btn btn-danger float-end">Confirm Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    if ($toastr_message)
+        toastr.success($toastr_message);
+    if ($toastr_err_message)
+        toastr.error($toastr_err_message);
+
+
+
+    function addNewUser() {
+        $("#user_header").html('Add New');
+        $("#edit_name").val('');
+        $("#edit_category_name").val(0);
+        $("#action").val('add');
+    }
+
+    function editUser(id, name, phone, shop_name, user_level_name) {
+        console.log(id, name, phone, shop_name, user_level_name)
+        $("#user_header").html('Edit');
+        $("#edit_id").val(id);
+        $("#edit_name").val(name);
+        $("#edit_phone").val(phone);
+        $('#edit_shop option').filter(function () {
+            return $(this).text() === shop_name;
+        }).prop('selected', true);
+        $('#edit_user_level option').filter(function () {
+            return $(this).text() === user_level_name;
+        }).prop('selected', true);
+        $("#action").val('edit');
+    }
+
+    function deleteItem(id, name) {
+        $('#delete_user_id').val(id);
+        $('#delete_user_name').html(name);
+        $('#delete_user_name_2').html(name);
+    }
+
+    function resetPassword(phone, name) {
+        $('#reset_u_phone').val(phone);
+        $('#reset_user_name').html(name);
+        $('#reset_user_name_2').html(name);
+    }
+</script>
+
+{% endblock %}

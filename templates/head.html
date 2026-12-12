@@ -1,0 +1,19 @@
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- Tell the browser to be responsive to screen width -->
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a4f4d" />
+
+    <meta name="keywords" content="easy, stock, pos, admin dashboard, inventory dashboard, web dashboard" />
+    <meta name="description"
+        content="EasyStock is light, powerful and clean admin dashboard for inventory management" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="author" content="Dennis Muga - Matrix Systems" />
+    <title>{{ current_user.shop.name if current_user.shop else '' }} EasyStock</title>
+    <!-- Favicon icon -->
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    {% include 'css.html' %}
+    {% include 'js.html' %}
+</head>

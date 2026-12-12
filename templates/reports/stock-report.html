@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<style>
+    select {
+        width: 100%;
+        height: 100%;
+    }
+</style>
+<div class="container-fluid card">
+    <form id="filter-frm" method="GET" class="row">
+        <div class="col-6">
+            <input class="text-center" onchange="applyFilter()" type="date" id="report_date"
+                name="report_date" required="required" value="{{ report_date }}" max="{{ max_date }}" />
+        </div>
+        <div class="col-6">
+            <select class="text-center" onchange="applyFilter()" name="category_id" id="category_id">
+                <option value="0">Filter by Category</option>
+                {% for product_category in product_categories %}
+                <option value="{{ product_category.id }}" {% if product_category.id==category_id %} selected {% endif
+                    %}>{{ product_category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
+
+<div class="container-fluid card table-responsive">
+    
+    <table class="table-bordered table-striped">
+        <style>
+            th,
+            td {
+                font-size: x-small;
+            }
+        </style>
+        <thead>
+            <tr>
+                <th class="text-center">PRODUCT</th>
+                <th class="text-center">CATEGORY</th>
+                <th class="text-center">OPENING STOCK</th>
+                <th class="text-center">CLOSING STOCK</th>
+                <th class="text-center">SOLD</th>
+                <th class="text-center">SELLING PRICE</th>
+                <th class="text-center">TOTAL</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for stock in stocks %}
+            {% set total = stock.selling_price * stock.sold %}
+            <tr>
+                <td style="color: {{ 'red' if stock.sold<0 else 'black' }}">{{ stock.name }}</td>
+                <td style="color: {{ 'red' if stock.sold<0 else 'grey' }}"
+><sub>{{ stock.category_name }}</sub></td>
+                <td style="color: {{ 'red' if stock.sold<0 else 'black' }}" class="text-center">{{ helper.format_number(stock.opening) }} {{ '+' ~ helper.format_number(stock.additions) if stock.additions>0 }}
+</td>
+                <td style="color: {{ 'red' if stock.sold<0 else 'black' }}" class="text-center">{{ helper.format_number(stock.opening +
+                    stock.additions - stock.sold) }}</td>
+                <td style="color: {{ 'red' if stock.sold<0 else 'black' }}" class="text-center">{{ helper.format_number(stock.sold) }}</td>
+                <td style="color: {{ 'red' if stock.sold<0 else 'black' }}" class="text-center">{{ helper.format_number_with_commas(helper.format_number(stock.selling_price))
+                    }}</td>
+                <td style="color: {{ 'red' if stock.sold<0 else 'black' }}" class="text-center">{{ helper.format_number_with_commas(helper.format_number(total))}}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th class="text-center" colspan="6"><b><u>TOTAL SALES</u></b></th>
+                <th class="text-center"><b><u>{{
+                            helper.format_number_with_commas(grand_total) }}</u></b></th>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+<script>
+    function applyFilter() {
+        $("#filter-frm").submit();
+    }
+
+</script>
+
+{% endblock %}

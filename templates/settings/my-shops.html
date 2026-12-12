@@ -1,0 +1,329 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid -->
+<!-- ============================================================== -->
+<div class="container-fluid table-responsive bg-dark">
+    <style>
+        th, td {
+            font-size: x-small;
+        }
+    </style>
+
+    <table class="table-striped table-bordered table-condensed">
+        <thead>
+            <tr>
+                <th class="text-center">NAME</th>
+                <th class="text-center">LOCATION</th>
+                <th class="text-center">SHOP TYPE</th>
+                <th colspan="2" class="text-center">
+                    {% if current_user.user_level.id in [0, 1] %}
+                    <a href="#" class="btn btn-xs btn-primary btn-flat"
+                        style="width: 100%"
+                        data-toggle="modal"
+                        onclick="addNewShop();"
+                        data-target="#newModal">Add New Shop</a>
+                    {% else %}
+                    EDIT
+                    {% endif %}
+                </th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for shop in shops %}
+            <tr>
+                <td>
+                    <form method="POST">
+                        <input id="name_{{ shop.id }}" name="name"
+                            type="hidden" value="{{ shop.name }}" />
+
+                        <input name="shop_id" type="hidden"
+                            value="{{ shop.id }}" />
+
+                        {% if shop.id != current_user.shop.id %}
+                        <button type="submit" name="action" value="switch"
+                            style="width: 100%"
+                            class="btn-flat btn-xs btn-warning">
+                            {{ shop.name }} <br/>(Click to Login)
+                        </button>
+                        {% else %}
+                        {{ shop.name }}
+                        {% endif %}
+                    </form>
+                </td>
+
+                <td id="location_{{ shop.id }}">{{ shop.location }}</td>
+
+                <td id="shop_type_{{ shop.id }}">{{ shop.shop_type.name }}</td>
+
+                <input id="shop_type_id_{{ shop.id }}"
+                    type="hidden" value="{{ shop.shop_type.id }}" />
+
+                <td class="text-center">
+                    <a href="#" onclick="editShop({{ shop.id }})"
+                        data-toggle="modal" data-target="#newModal">
+                        <i class="mdi mdi-border-color"
+                            title="Edit Shop"></i>
+                    </a>
+                </td>
+
+                <!-- DELETE SHOP BUTTON - RESTORED -->
+                <td class="text-center">
+                    {% if current_user.user_level.id == 0 and shop.id != current_user.shop.id and shop.id > 0 %}
+                    <a href="#"
+                        onclick="deleteItem({{ shop.id }}, '{{ shop.name }}', '{{ shop.location }}')"
+                        data-toggle="modal"
+                        data-target="#deleteModal">
+                        <i class="mdi mdi-delete"
+                            style="color: red"
+                            title="Delete Shop"></i>
+                    </a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid -->
+<!-- ============================================================== -->
+
+
+<!-- ============================================================== -->
+<!-- Add / Edit Shop Modal -->
+<!-- ============================================================== -->
+<div class="modal fade" id="newModal" tabindex="-1" role="dialog"
+    aria-labelledby="newModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+
+            <form method="POST">
+                <input type="hidden" id="shop_id" name="shop_id" />
+
+                <div class="modal-header text-center">
+                    <h5 class="text-center">
+                        <span id="shop_header"></span> Shop
+                    </h5>
+
+                    <button type="button" class="close"
+                        data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="form-group row">
+                        <label class="col-4 text-end control-label col-form-label">
+                            Name:
+                        </label>
+
+                        <div class="col-8">
+                            <input required="required" type="text"
+                                name="name" id="name"
+                                class="form-control input-sm"
+                                placeholder="Enter Shop Name">
+                        </div>
+                    </div>
+
+                    <div class="form-group row">
+                        <label class="col-4 text-end control-label col-form-label">
+                            Location:
+                        </label>
+
+                        <div class="col-8">
+                            <input required="required" type="text"
+                                name="location" id="location"
+                                class="form-control input-sm"
+                                placeholder="Enter Shop Location">
+                        </div>
+                    </div>
+
+                    <div class="form-group row">
+                        <label class="col-4 text-end control-label col-form-label">
+                            Select Type:
+                        </label>
+
+                        <div class="col-8">
+                            <select name="shop_type_id" id="shop_type_id"
+                                required class="form-control input-sm">
+                                {% for shop_type in shop_types %}
+                                <option value="{{ shop_type.id }}">
+                                    {{ shop_type.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    {% if not new_shop_slot %}
+                    <div id="shop_limit_message"
+                        class="text-center row"
+                        style="display: none;">
+                        <small class="text-danger">
+                            You have reached the maximum number of shops
+                            allowed in this package. To add more shops
+                            kindly
+                            <a href="{{ url_for('ourPackages') }}">
+                                Upgrade your Package
+                            </a>
+                        </small>
+                    </div>
+                    {% endif %}
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger"
+                        data-dismiss="modal">
+                        Close
+                    </button>
+
+                    <button type="submit"
+                        id="submit_shop_details"
+                        name="action" value="add"
+                        class="btn btn-success">
+                        Save Shop
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ============================================================== -->
+<!-- Delete Shop Modal - ORIGINAL FUNCTIONALITY RESTORED -->
+<!-- ============================================================== -->
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog"
+    aria-labelledby="deleteModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+
+            <form method="POST">
+                <input type="hidden" id="delete_shop_id" name="shop_id" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title text-center"
+                        id="deleteModalLabel">
+                        Are you Sure You want to Delete
+                        <code class="text-xs"
+                            style="color: black;"
+                            id="delete_shop_name"></code>
+                        Shop?
+                    </h5>
+
+                    <button class="close" type="button"
+                        data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+
+                <div style="color: black" class="modal-body">
+                    "Confirm Delete" below if you want to delete
+                    <code class="text-xs"
+                        style="color: black;"
+                        id="delete_shop_name_2"></code>
+                    Shop from the System.
+
+                    <p style="color: red">
+                        This action is not reversible!!
+                    </p>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-primary" type="button"
+                        data-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button id="submit_delete_item"
+                        name="action" value="delete"
+                        class="btn btn-danger float-end">
+                        Confirm Delete
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+
+    {% if toastr_message %}
+    toastr.success('{{ toastr_message }}');
+    {% endif %}
+
+
+    function addNewShop() {
+
+        $("#shop_header").html('Add New');
+
+        $("#shop_id").val('');
+        $("#name").val('');
+        $("#location").val('');
+
+        $("#submit_shop_details").val('add');
+
+        {% if not new_shop_slot %}
+
+        // Package limit reached
+        $("#submit_shop_details").prop('disabled', true);
+        $("#shop_limit_message").show();
+
+        {% else %}
+
+        // Package has available shop slots
+        $("#submit_shop_details").prop('disabled', false);
+        $("#shop_limit_message").hide();
+
+        {% endif %}
+    }
+
+
+    function editShop(id) {
+
+        $("#shop_header").html('Edit');
+
+        $('#shop_id').val(id);
+        $('#name').val($('#name_' + id).val());
+        $('#location').val($('#location_' + id).html().trim());
+        $('#shop_type_id').val($('#shop_type_id_' + id).val());
+
+        $('#submit_shop_details').val('update');
+
+        // Editing is always allowed
+        $("#submit_shop_details").prop('disabled', false);
+
+        // Hide package limit message when editing
+        $("#shop_limit_message").hide();
+
+    }
+
+
+    function deleteItem(id, name, location) {
+
+        $('#delete_shop_id').val(id);
+
+        $('#delete_shop_name').html(name + ' - ' + location);
+
+        $('#delete_shop_name_2').html(name + ' - ' + location);
+
+    }
+
+
+    // Hide package limit message when modal closes
+    $('#newModal').on('hidden.bs.modal', function () {
+        $("#shop_limit_message").hide();
+    });
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid table-responsive bg-dark">
+    <div class="row">
+        <style>
+            table,
+            tr,
+            th,
+            td {
+                color: inherit;
+            }
+
+.copy-value {
+    cursor: pointer;
+    color: #007bff;
+    background: #f0f6ff;
+    padding: 5px 8px;
+    border-radius: 4px;
+    user-select: none;
+    display: inline-block;
+}
+
+.copy-value:hover {
+    background: #dceaff;
+}
+
+.copy-value i {
+    margin-left: 5px;
+    font-size: 12px;
+}
+
+.copy-value.copied {
+    color: #28a745;
+    background: #e5f8eb;
+}
+        </style>
+        <div class="col-12">
+            <div class="alert alert-{{ package.color }}" role="alert">
+                <h4 class="alert-heading text-center">Your Current License Details</h4>
+                <table class="table-bordered table-condensed">
+                    <tbody>
+                        <tr>
+                            <th>COMPANY NAME:</th>
+                            <td>{{ current_user.company.name }}</td>
+                        </tr>
+                        <tr>
+                            <th>CURRENT SHOP:</th>
+                            <td>{{ current_user.shop.name }}</td>
+                        </tr>
+                        <tr>
+                            <th>LICENSE KEY:</th>
+                            <td>{{ (current_user.license.key[:4] ~ '************' ~
+                                current_user.license.key[-4:]).upper() }}</td>
+                        </tr>
+                        <tr>
+                            <th>PACKAGE:</th>
+                            <td>
+                                {{ package.name }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>PACKAGE LIMIT:</th>
+                            <td>
+                                {{ package.description }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>AMOUNT PAID:</th>
+                            <td>
+                                {{ helper.format_number_with_commas(package.pay) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>EXPIRES ON:</th>
+                            <td>{{ current_user.license.expires_at }}</td>
+                        </tr>
+                        <tr>
+                            <th>VALIDITY:</th>
+                            <td style="color: {{ package.color if current_user.license.validity > 3 else 'red' }}">
+                                {{ current_user.license.validity }} DAYS
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <h3 class="col-12 text-center text-white">Our Packages <small>(Tap/Click to Subscribe)</small></h3>
+    <div class="row">
+        {% for pkg in packages %}
+        {% if pkg.amount > 0 %}
+        <a class="col-6" href="#"
+            onclick="popup('{{ pkg.id }}', {{ pkg.pay }}, '{{ helper.format_number_with_commas(pkg.pay) }}', '{{ pkg.description }}')"
+            data-toggle="modal" data-target="#payModal">
+            <div class="alert alert-{{ pkg.color }}" role="alert">
+                <h4 class="alert-heading">{{ pkg.name }} Package</h4>
+                <p>{{ pkg.description }}</p>
+                <hr />
+                <p class="mb-0">
+                    KShs.
+                    {% if pkg.amount > pkg.pay %}
+                    <s>{{ helper.format_number_with_commas(pkg.amount) }}</s>
+                    {% endif %}
+                    {{ helper.format_number_with_commas(pkg.pay) }}
+                </p>
+                <hr />
+                <p class="mb-0">{{ pkg.offer }}</p>
+            </div>
+        </a>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="modal fade" id="payModal" tabindex="-1" role="dialog" aria-labelledby="payModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <form method="POST" class="form-horizontal">
+                    <input type="hidden" id="amount" name="amount" />
+                    <input type="hidden" id="license_id" name="license_id" value="{{ current_user.license.id }}" />
+                    <input type="hidden" id="package_id" name="package_id" />
+                    <div class="modal-header text-center">
+                        <h5 class="text-center">To Get <code class="text-xs" style="color: black;"
+                                id="package_desc"></code> License</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <ol>
+    <li>Go to your M-PESA, Airtel Money or Bank</li>
+
+    <li>
+        PayBill No:
+        <strong class="copy-value" onclick="copyPaymentValue('247247', this)">
+            247247 <i class="fa fa-copy"></i>
+        </strong>
+    </li>
+
+    <li>
+        Account No:
+        <strong class="copy-value" onclick="copyPaymentValue('1320270358236', this)">
+            1320270358236 <i class="fa fa-copy"></i>
+        </strong>
+    </li>
+
+    <li>Account Name: <b>Mobiclick Systems</b></li>
+
+    <li>Amount: Ksh.<b id="pay_amount_"></b></li>
+
+    <li>
+        Forward Confirmation message to
+        <a href="https://wa.me/254105565532">
+            Whatsapp 0105 56 55 32
+        </a>
+    </li>
+</ol>
+<!--
+                            <li>Enter your MPESA/AirtelMoney Phone below.</li>
+                            <li>Tap/Click Pay Button</li>
+                            <li>You will receive STK Push prompt.</li>
+                            <li>Enter your MPESA/AirtelMoney pin to Confirm Payment.</li>
+                            <li>Once you receive MPESA/AirtelMoney confirmation message, Your license will be automatically renewed.
+                            </li>
+
+                        </ol>
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <input name="phone" id="phone" type="number"
+                                    class="form-control input-sm text-center success"
+                                    style="font-weight: bolder; color: black; border-color: black;"
+                                    placeholder="Enter MPESA/AirtelMoney Phone No. here" required min="100000000" max="799999999" />
+                            </div>
+                        </div>
+-->
+                    </div>
+<!--
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" data-dismiss="modal">Cancel</button>
+                        <button type="submit" id="action" name="action" value="pay" class="btn btn-success"
+                            data-dismiss="modal" onclick="sendSTKPush()">Pay Ksh.<b id="pay_amount_"></b></button>
+                    </div>
+-->
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+
+<script>
+    function popup(id, amount, formatted_amount, package_desc) {
+        $('#package_id').val(id);
+        $('#amount').val(amount);
+        $('#pay_amount').html(formatted_amount);
+        $('#pay_amount_').html(formatted_amount);
+        $('#package_desc').html(package_desc);
+    }
+
+    function sendSTKPush() {
+        $.ajax({
+            type: 'post',
+            url: '{{ url_for('ourPackages') }}',
+            data: {
+                license_id: $('#license_id').val(),
+                package_id: $('#package_id').val(),
+                amount: $('#amount').val(),
+                phone: $('#phone').val(),
+                action: 'pay'
+            },
+            dataType: 'json',
+            success: function (data) {
+                console.log(data.success);
+                if (data.success) {
+                    location.reload();
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error:', error);
+            }
+        });
+    }
+
+function copyPaymentValue(value, element) {
+    navigator.clipboard.writeText(value).then(() => {
+        const original = element.innerHTML;
+
+        element.innerHTML = 'Copied! <i class="fa fa-check"></i>';
+        element.classList.add('copied');
+
+        setTimeout(() => {
+            element.innerHTML = original;
+            element.classList.remove('copied');
+        }, 1500);
+
+    }).catch(() => {
+        // Fallback for older browsers
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+
+        element.innerHTML = 'Copied! <i class="fa fa-check"></i>';
+    });
+}
+
+</script>
+
+{% endblock %}

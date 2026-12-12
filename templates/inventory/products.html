@@ -1,0 +1,494 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid -->
+<!-- ============================================================== -->
+
+<div class="container-fluid card">
+    <form id="filter-frm" method="GET" class="row">
+        <div class="col-6"></div>
+        <div class="col-6">
+            <select onchange="applyFilter()" name="category_id" id="category_id" style="width: 100%;">
+                <option value="0">Filter by Category</option>
+                {% for product_category in product_categories %}
+                <option value="{{ product_category.id }}" {% if product_category.id==category_id %} selected {% endif %}>
+                    {{ product_category.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
+
+<div class="container-fluid card table-responsive">
+
+    {% if current_user.user_level.id in [0, 1, 2] %}
+    <form id="bulk-delete-form" method="POST" action="{{ request.full_path }}">
+
+        <div class="row mb-2">
+            <div class="col-6">
+                <button type="submit"
+                    id="bulk-delete-button"
+                    name="action"
+                    value="delete_checked"
+                    class="btn btn-xs btn-danger"
+                    disabled
+                    onclick="return confirmBulkDelete()">
+                    <i class="mdi mdi-delete"></i>
+                    DELETE SELECTED (<span id="selected-count">0</span>)
+                </button>
+            </div>
+            <div class="col-6 text-end">
+                <a href="#"
+                        class="btn btn-xs btn-primary btn-flat"
+                        style="font-weight: bold;"
+                        onclick="addNewProduct()"
+                        data-toggle="modal"
+                        data-target="#newModal">
+                        ADD NEW PRODUCT
+                 </a>
+            </div>
+        </div>
+    {% endif %}
+
+    <table class="table-bordered table-striped es-products-table">
+        <colgroup>
+            {% if current_user.user_level.id in [0, 1, 2] %}
+            <col style="width: 35px;">
+            {% endif %}
+            <col class="es-col-name">
+            <col class="es-col-cat">
+            {% if current_user.user_level.id in [0, 1, 2] %}
+            <col class="es-col-money">
+            {% endif %}
+            <col class="es-col-money">
+            <col class="es-col-money">
+            {% if current_user.user_level.id in [0, 1, 2] %}
+            <col class="es-col-act">
+            <col class="es-col-act">
+            {% endif %}
+        </colgroup>
+
+        <style>
+            th, td {
+                font-size: x-small;
+            }
+
+            .product-checkbox {
+                width: 16px;
+                height: 16px;
+                cursor: pointer;
+            }
+
+            #bulk-delete-button {
+                font-weight: bold;
+            }
+
+            #bulk-delete-button:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+        </style>
+
+        <thead>
+            <tr>
+                {% if current_user.user_level.id in [0, 1, 2] %}
+                <th class="text-center">
+                    <input type="checkbox"
+                        id="select-all-products"
+                        class="product-checkbox"
+                        title="Select or deselect all products">
+                </th>
+                {% endif %}
+
+                <th class="text-center" width="40%">PRODUCT NAME</th>
+                <th class="text-center" width="40%">CATEGORY</th>
+
+                {% if current_user.user_level.id in [0, 1, 2] %}
+                <th class="text-center">BUYING PRICE</th>
+                {% endif %}
+
+                <th class="text-center">SELLING PRICE</th>
+                <th class="text-center">IN STOCK</th>
+
+                {% if current_user.user_level.id in [0, 1, 2] %}
+                <th class="text-center" colspan="2">
+                    ACTIONS
+                </th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for product in products %}
+            <tr>
+
+                {% if current_user.user_level.id in [0, 1, 2] %}
+                <td class="text-center">
+                    <input type="checkbox"
+                        name="product_ids"
+                        value="{{ product.product_id }}"
+                        class="product-checkbox product-select">
+                </td>
+                {% endif %}
+
+                <td style="color: black">{{ product.name }}</td>
+
+                <td><sub style="color: gray">{{ product.category_name }}</sub></td>
+
+                {% if current_user.user_level.id in [0, 1, 2] %}
+                <td class="text-center">
+                    {{ helper.format_number(product.purchase_price) }}
+                </td>
+                {% endif %}
+
+                <td class="text-center">
+                    {{ helper.format_number(product.selling_price) }}
+                </td>
+
+                <td class="text-center">
+                    {{ helper.format_number(product.opening+product.additions) }}
+                </td>
+
+                {% if current_user.user_level.id in [0, 1, 2] %}
+                <td class="text-center">
+                    <a href="#"
+                        onclick="editProduct({{ product.id }}, {{ product.product_id }}, '{{ product.name }}', '{{ product.category_name }}', {{ product.purchase_price }}, {{ product.selling_price }}, {{ product.opening+product.additions }})"
+                        data-toggle="modal"
+                        data-target="#newModal">
+                        <i class="mdi mdi-border-color"
+                            title="Edit {{ product.name }}"></i>
+                    </a>
+                </td>
+
+                <td class="text-center">
+                    <a href="#"
+                        onclick="deleteItem({{ product.product_id }}, '{{ product.name }}')"
+                        data-toggle="modal"
+                        data-target="#deleteModal">
+                        <i class="mdi mdi-delete"
+                            style="color: red"
+                            title="Delete {{ product.name }}"></i>
+                    </a>
+                </td>
+                {% endif %}
+
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if current_user.user_level.id in [0, 1, 2] %}
+    </form>
+    {% endif %}
+
+</div>
+
+<!-- ============================================================== -->
+<!-- End Container fluid -->
+<!-- ============================================================== -->
+
+
+<!-- ============================================================== -->
+<!-- Add / Edit Product Modal -->
+<!-- ============================================================== -->
+
+<div class="modal fade" id="newModal" tabindex="-1" role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ request.full_path }}" class="form-horizontal">
+
+                <input type="hidden" id="edit_id" name="id" />
+                <input type="hidden" id="edit_product_id" name="product_id" />
+
+                <div class="modal-header text-center">
+                    <h5 class="text-center">
+                        <span id="product_header"></span> Product
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="form-group row">
+                        <label class="col-5 text-end control-label col-form-label">
+                            Product Name:
+                        </label>
+                        <div class="col-7">
+                            <input required="required"
+                                type="text"
+                                name="name"
+                                id="edit_product_name"
+                                class="form-control input-sm"
+                                placeholder="Enter Product Name">
+                        </div>
+                    </div>
+
+                    <div class="form-group row">
+                        <label class="col-5 text-end control-label col-form-label">
+                            Select Category:
+                        </label>
+                        <div class="col-7">
+                            <select class="form-control input-sm"
+                                name="category_id_new"
+                                id="edit_category_name"
+                                required>
+                                {% for product_category in product_categories %}
+                                <option value="{{ product_category.id }}" {{ 'selected' if product_category.id==category_id }}>
+                                    {{ product_category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group row">
+                        <label class="col-5 text-end control-label col-form-label">
+                            Buying Price:
+                        </label>
+                        <div class="col-7">
+                            <input required="required"
+                                type="number"
+                                step="any"
+                                name="purchase_price"
+                                id="edit_purchase_price"
+                                class="form-control input-sm"
+                                placeholder="Enter Buying Price">
+                        </div>
+                    </div>
+
+                    <div class="form-group row">
+                        <label class="col-5 text-end control-label col-form-label">
+                            Selling Price:
+                        </label>
+                        <div class="col-7">
+                            <input required="required"
+                                type="number"
+                                step="any"
+                                name="selling_price"
+                                id="edit_selling_price"
+                                class="form-control input-sm"
+                                placeholder="Enter Selling Price">
+                        </div>
+                    </div>
+
+                    <div class="form-group row">
+                        <label class="col-5 text-end control-label col-form-label">
+                            Items in Stock:
+                        </label>
+                        <div class="col-7">
+                            <input required="required"
+                                type="number"
+                                step="any"
+                                name="in_stock"
+                                id="edit_in_stock"
+                                class="form-control input-sm"
+                                placeholder="Enter Items in Stock">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">
+                        Close
+                    </button>
+
+                    <button type="submit"
+                        id="action"
+                        name="action"
+                        value="add"
+                        class="btn btn-success">
+                        Save Product
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ============================================================== -->
+<!-- Individual Delete Confirmation Modal -->
+<!-- ============================================================== -->
+
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ request.full_path }}">
+
+                <input type="hidden" id="delete_item_id" name="id" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title text-center" id="deleteModalLabel">
+                        Are you Sure You want to Delete
+                        <code class="text-xs" style="color: black;" id="delete_item_name"></code>
+                        from the System?
+                    </h5>
+
+                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+
+                <div style="color: black" class="modal-body">
+                    "Confirm Delete" below if you want to delete
+                    <code class="text-xs" style="color: black;" id="delete_item_name_2"></code>
+                    from the System.
+
+                    <p style="color: red">This action is not reversible!!</p>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-primary" type="button" data-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button id="action"
+                        name="action"
+                        value="delete"
+                        class="btn btn-danger float-end">
+                        Confirm Delete
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ============================================================== -->
+<!-- JavaScript -->
+<!-- ============================================================== -->
+
+<script>
+
+    $(document).ready(function () {
+
+        $("#search").focus(function () {
+            if (this.setSelectionRange) {
+                var len = $(this).val().length;
+                this.setSelectionRange(len, len);
+            } else {
+                $(this).val($(this).val());
+            }
+        });
+
+        $("#search").focus();
+
+        // Select / deselect all products.
+        $("#select-all-products").on("change", function () {
+            $(".product-select").prop("checked", this.checked);
+            updateSelectedProducts();
+        });
+
+        // Handle individual product selection.
+        $(".product-select").on("change", function () {
+            updateSelectedProducts();
+        });
+
+    });
+
+    if ($toastr_message)
+        toastr.success($toastr_message);
+
+
+    function applyFilter() {
+        $("#filter-frm").submit();
+    }
+
+
+    // Update bulk delete button and select-all checkbox.
+    function updateSelectedProducts() {
+
+        var total = $(".product-select").length;
+        var selected = $(".product-select:checked").length;
+
+        $("#selected-count").text(selected);
+
+        $("#bulk-delete-button").prop("disabled", selected === 0);
+
+        $("#select-all-products").prop("checked", total > 0 && selected === total);
+
+        $("#select-all-products").prop("indeterminate", selected > 0 && selected < total);
+    }
+
+
+    // Confirm bulk deletion.
+    function confirmBulkDelete() {
+
+        var selected = $(".product-select:checked").length;
+
+        if (selected === 0) {
+            alert("Please select at least one product.");
+            return false;
+        }
+
+        return confirm(
+            "Are you sure you want to delete " +
+            selected +
+            " selected product(s)?\n\nThis action is not reversible!"
+        );
+    }
+
+
+    // Individual product deletion.
+    function deleteItem(id, name) {
+
+        $("#delete_item_id").val(id);
+        $("#delete_item_name").html(name);
+        $("#delete_item_name_2").html(name);
+
+    }
+
+
+    // Add new product.
+    function addNewProduct() {
+
+        $("#product_header").html('Add New');
+
+        $("#edit_id").val('');
+        $("#edit_product_id").val('');
+
+        $("#edit_product_name").val('');
+        $("#edit_purchase_price").val('');
+        $("#edit_selling_price").val('');
+        $("#edit_in_stock").val('');
+
+        $("#action").val('add');
+
+    }
+
+
+    // Edit existing product.
+    function editProduct(id, product_id, name, category_name, purchase_price, selling_price, in_stock) {
+
+        $("#product_header").html('Edit');
+
+        $("#edit_id").val(id);
+        $("#edit_product_id").val(product_id);
+
+        $("#edit_product_name").val(name);
+
+        $('#edit_category_name option').filter(function () {
+            return $(this).text().trim() === category_name.trim();
+        }).prop('selected', true);
+
+        $("#edit_purchase_price").val(purchase_price);
+        $("#edit_selling_price").val(selling_price);
+        $("#edit_in_stock").val(in_stock);
+
+        $("#action").val('edit');
+
+    }
+
+</script>
+
+{% endblock %}

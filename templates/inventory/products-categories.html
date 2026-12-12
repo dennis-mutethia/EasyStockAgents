@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card table-responsive">
+    <table class="table-bordered table-striped">
+        <style>
+            th, td {
+                font-size: x-small;
+            }
+        </style>      
+        <thead>
+            <tr>
+                <th>CATEGORY NAME</th>
+                <th class="text-center">PRODUCTS</th>
+                <th class="text-center" colspan="2">
+                    <a href="#" class="btn btn-xs btn-primary btn-flat" style="width: 100%; font-weight: bold;" onclick="addNewCategory()"
+                    data-toggle="modal" data-target="#newModal">ADD
+                        NEW <br />CATEGORY</a>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product_category in product_categories %}
+            
+            <tr>
+                <td>{{ product_category.name }}</td>
+                <td class="text-center">{{ helper.format_number_with_commas(product_category.products_count) }}</td>
+                <td class="text-center">
+                    <a href="#" onclick="editCategory({{ product_category.id }}, '{{ product_category.name }}')" data-toggle="modal"
+                        data-target="#newModal"><i class="mdi mdi-border-color"
+                            title="Delete {{ product_category.name }}"></i></a>
+                </td>
+                <td class="text-center">
+                    <a href="#" onclick="deleteItem({{ product_category.id }}, '{{ product_category.name }}')" data-toggle="modal"
+                        data-target="#deleteModal"><i class="mdi mdi-delete" style="color: red"
+                            title="Delete {{ product_category.name }}"></i></a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+
+<div class="modal fade" id="newModal" tabindex="-1" role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST" class="form-horizontal">
+                <input type="hidden" id="edit_category_id" name="id" />
+                <div class="modal-header text-center">
+                    <h5 class="text-center"><span id="product_category_header"></span> Product Category</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">Category:</label>
+                        <div class="col-9">
+                            <input required="required" type="text" name="name" id="edit_category_name" class="form-control input-sm"
+                                placeholder="Enter Product Category Name">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" id="action" name="action" value="add"
+                        class="btn btn-success">Save Product Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST">
+                <input type="hidden" id="delete_item_id" name="id" />
+                <div class="modal-header">
+                    <h5 class="modal-title text-center" id="deleteModalLabel">Are you Sure You want to Delete <code class="text-xs" style="color: black;" id="delete_item_name"></code> from the System?</h5>
+                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div style="color: black" class="modal-body">"Confirm Delete" below if you want to delete <code class="text-xs" style="color: black;" id="delete_item_name_2"></code> Category from the System.
+                    <p style="color: red">This action is not reversible!!</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" type="button" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="action" name="action" value="delete"
+                        class="btn btn-danger float-end">Confirm Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    if ($toastr_message) toastr.success($toastr_message);
+
+    function deleteItem(id, name) {
+        $("#delete_item_id").val(id);
+        $("#delete_item_name").html(name);
+        $("#delete_item_name_2").html(name);
+    }
+
+    function addNewCategory(){
+        $("#product_category_header").html('Add New');
+        $("#edit_category_id").val('');
+        $("#edit_category_name").val('');
+        $("#action").val('add');
+    }
+
+    function editCategory(id, name){
+        $("#product_category_header").html('Edit');
+        $("#edit_category_id").val(id);
+        $("#edit_category_name").val(name);
+        $("#action").val('edit');
+    }
+
+</script>
+
+{% endblock %}

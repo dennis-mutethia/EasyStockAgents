@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card table-responsive">
+    <table class="table-striped table-bordered table-condensed">
+        <thead>
+            <tr>
+                <th class="text-center" style="font-size: x-small;">COMPANY NAME</th>
+                <th class="text-center" style="font-size: x-small;">
+CREATED ON
+</th>
+                <th class="text-center" colspan="3" style="font-size: x-small;">ACTION</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for company in companies %}
+            <tr> 
+                <td>
+{{ company.name }} <br />
+                    <sup class="float-right"><a href="#" data-toggle="modal" data-target="#shopsModal" onclick="fetchShops({{ company.id }});">
+                        <i class="mdi mdi-eye" style="color: orange;" title="View Shops">shops</i>
+                    </a></sup>
+</td> 
+                <td class="text-center">{{ company.created_at }}<br />
+<sub class="text- {{ company.color }}">
+{{ company.package }} Package</sub>
+</td>
+                <td class="text-center">     
+                    <a href="#" data-toggle="modal" data-target="#renewModal" onclick="renewLicense({{ company.license_id }}, '{{ company.name }}');">
+                        <i class="mdi mdi-check" style="color: lime;" title="Renew {{ company.name }}">    renew</i> <br />
+<sub style="color: {{ 'red' if company.validity < 7 else 'green' }}">
+{{ company.validity }} days</sub>
+                    </a>
+                </td>
+<td class="text-center">                    
+                    <a href="#" data-toggle="modal" data-target="#editModal" onclick="editCompany({{ company.id }}, '{{ company.name }}');">
+                        <i class="mdi mdi-border-color" title="Edit {{ company.name }}"></i>
+                    </a>
+                </td>
+                <td class="text-center">
+                    {% if current_user.user_level.id == 0 and company.id != current_user.shop.company_id and company.id > 0 %}
+                    <a href="#" onclick="deleteItem({{ company.id }}, '{{ company.name }}')" data-toggle="modal" data-target="#deleteModal">
+                        <i class="mdi mdi-delete" style="color: red" title="Delete Company"></i>
+                    </a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+
+<div class="modal fade" id="renewModal" tabindex="-1" role="dialog" aria-labelledby="renewModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST" class="form-horizontal">
+                <input type="hidden" id="license_id" name="id" />
+                <div class="modal-header text-center">
+                    <h5 class="text-center">Renew <code class="text-xs" style="color: black;" id="renew_company_name"></code> License</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group row">
+                        <label class="col-4 text-end control-label col-form-label">Select Package:</label>
+                        <div class="col-8">
+                            <select name="package_id" id="package_id" class="form-control input-xs" required>
+                                {% for package in packages %}
+                                <option value="{{ package.id }}">{{ package.name ~ ' @ ' ~ helper.format_number_with_commas(package.pay) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" id="renew" name="action" value="renew" class="btn btn-success">Renew License</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>     
+
+<div class="modal fade" id="editModal" tabindex="-1" role="dialog" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST">
+                <input type="hidden" id="editable_company_id" name="id" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel">Edit <code class="text-xs" style="color: black;" id="edit_company_name"></code></h5>
+                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">Name:</label>
+                        <div class="col-9">
+                            <input required="required" type="text" name="name" id="editable_company_name" 
+                                   class="form-control input-sm" placeholder="Enter New Company Name">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="edit" name="action" value="edit" 
+                            class="btn btn-success float-end text-white">Submit Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="shopsModal" tabindex="-1" role="dialog" aria-labelledby="shopsModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-center"><span id="selected_company_name"></span> Registered Shops</h5>
+                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div class="card" id="shops_table"></div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST">
+                <input type="hidden" id="delete_company_id" name="company_id" />
+                <div class="modal-header">
+                    <h5 class="modal-title text-center" id="deleteModalLabel">Are you Sure You want to Delete <code class="text-xs" style="color: black;" id="delete_company_name"></code> Company?</h5>
+                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div style="color: black" class="modal-body">"Confirm Delete" below if you want to delete <code class="text-xs" style="color: black;" id="delete_company_name_2"></code>
+                    Shop from the System.
+                    <p style="color: red">This action is not reversible!!</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" type="button" data-dismiss="modal">Cancel</button>
+                    <button id="submit_delete_item" name="action" value="delete"
+                        class="btn btn-danger float-end">Confirm Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    {% if toastr_message %}
+    toastr.success('{{ toastr_message }}');
+    {% endif %}
+
+    function renewLicense(id, name) {
+        $('#license_id').val(id);
+        $('#renew_company_name').html(name);
+    }
+
+    function editCompany(id, name) {
+        $('#editable_company_id').val(id);
+        $('#editable_company_name').val(name);
+        $('#edit_company_name').html(name);
+    }
+
+    function fetchShops(id) {
+        $('#shops_table').html('');
+        $.ajax({
+            type: 'GET',
+            url: "{{ url_for('companyShops') }}?id="+id,
+            success: function (data) {
+                $('#shops_table').html(data);
+            }
+        });
+    }
+
+    function deleteItem(id, name, location) {
+        $('#delete_company_id').val(id);
+        $('#delete_company_name').html(name);
+        $('#delete_company_name_2').html(name);
+    }
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    th, td  { font-size: x-small; }
+    select  { width: 100%; height: 100%; }
+    input   { width: 100%; }
+    .sold-negative { color: #aaa; font-style: italic; }
+</style>
+
+<div class="container-fluid card">
+
+    <!-- Filter Form -->
+    <form id="filter-frm" method="GET" class="row mb-2">
+        <div class="col-6">
+            <input class="text-center" type="date" {{ 'disabled' if current_user.user_level.id in [3] }}
+                   id="stock_date" name="stock_date"
+                   value="{{ stock_date }}" max="{{ current_date }}"
+                   required onchange="applyFilter()" />
+        </div>
+        <div class="col-6">
+            <select class="text-center" name="category_id" id="category_id" onchange="applyFilter()">
+                <option value="0">Filter by Category</option>
+                {% for cat in product_categories %}
+                <option value="{{ cat.id }}" {% if cat.id == category_id %}selected{% endif %}>
+                    {{ cat.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+
+</div>
+<div class="container-fluid card table-responsive">
+
+    <!-- Stock Table -->
+        <table class="table-bordered table-striped es-stock-table">
+        <colgroup>
+            <col class="es-col-name"><col class="es-col-cat"><col class="es-col-num"><col class="es-col-num">
+            <col class="es-col-in"><col class="es-col-in"><col class="es-col-num">
+        </colgroup>
+
+        <thead>
+            <tr>
+                <th rowspan="2" class="text-center">PRODUCT</th>
+                <th rowspan="2" class="text-center">CATEGORY</th>
+                <th colspan="2" class="text-center">YESTERDAY</th>
+                <th colspan="3" class="text-center">TODAY</th>
+            </tr>
+            <tr>
+                <th class="text-center">TOTAL</th>
+                <th class="text-center">SOLD</th>
+                <th class="text-center">OPENING</th>
+                <th class="text-center">ADDITIONS</th>
+                <th class="text-center">TOTAL</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for stock in stocks %}
+            {% set sold = stock.yesterday_opening + stock.yesterday_additions - stock.opening %}
+            <tr>
+                <td id="name_{{ stock.id }}">{{ stock.name }}</td>
+                <td><sub>{{ stock.category_name }}</sub></td>
+
+                <!-- Yesterday total — store raw value in data attr to avoid comma parsing issues -->
+                <td class="text-center"
+                    id="yesterday_{{ stock.id }}"
+                    data-value="{{ stock.yesterday_opening + stock.yesterday_additions }}">
+                    {{ helper.format_number(stock.yesterday_opening + stock.yesterday_additions) }}
+                </td>
+
+                <!-- Sold — empty if negative (product was restocked mid-day) -->
+                <td class="text-center {% if sold < 0 %}sold-negative{% endif %}"
+                    id="sold_{{ stock.id }}">
+                    {{ helper.format_number(sold) if sold >= 0 else '' }}
+                </td>
+
+                <!-- Opening -->
+                <td class="text-center">
+                    <input type="hidden"
+                           id="opening_old_{{ stock.id }}"
+                           value="{{ helper.format_number(stock.opening) }}" />
+                    <input type="number"
+                           id="opening_{{ stock.id }}"
+                           value="{{ helper.format_number(stock.opening) }}"
+                           data-id="{{ stock.id }}"
+                           class="stock-input"
+                           min="0" />
+                </td>
+
+                <!-- Additions -->
+                <td class="text-center">
+                    <input type="number"
+                           id="additions_{{ stock.id }}"
+                           value="{{ helper.format_number(stock.additions) }}"
+                           data-id="{{ stock.id }}"
+                           class="stock-input"
+                           min="0" />
+                </td>
+
+                <td class="text-center" id="total_{{ stock.id }}">
+                    {{ helper.format_number(stock.opening + stock.additions) }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add New Product Modal -->
+<div class="modal fade" id="newModal" tabindex="-1" role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST" class="form-horizontal">
+                <!-- CSRF token required for JWT cookie CSRF protection -->
+                <input type="hidden" id="edit_id" name="id" />
+                <input type="hidden" id="edit_product_id" name="product_id" />
+
+                <div class="modal-header">
+                    <h5><span id="product_header"></span> Product</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="form-group row">
+                        <label class="col-5 text-end col-form-label">Product Name:</label>
+                        <div class="col-7">
+                            <input required type="text" name="name" id="edit_product_name"
+                                   class="form-control input-sm" placeholder="Enter Product Name">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-5 text-end col-form-label">Select Category:</label>
+                        <div class="col-7">
+                            <select class="form-control input-sm" name="category_id_new" id="edit_category_name" required>
+                                {% for cat in product_categories %}
+                                <option value="{{ cat.id }}" {{ 'selected' if cat.id == category_id }}>
+                                    {{ cat.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-5 text-end col-form-label">Buying Price:</label>
+                        <div class="col-7">
+                            <input required type="number" name="purchase_price" id="edit_purchase_price"
+                                   class="form-control input-sm" placeholder="Enter Buying Price">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-5 text-end col-form-label">Selling Price:</label>
+                        <div class="col-7">
+                            <input required type="number" name="selling_price" id="edit_selling_price"
+                                   class="form-control input-sm" placeholder="Enter Selling Price">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-5 text-end col-form-label">Items in Stock:</label>
+                        <div class="col-7">
+                            <input required type="number" name="in_stock" id="edit_in_stock"
+                                   class="form-control input-sm" placeholder="Enter Items in Stock">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" id="action" name="action" value="add" class="btn btn-success">
+                        Save Product
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Event delegation — one listener instead of inline onchange per row
+    $(document).on('change', '.stock-input', function () {
+        updateTotal($(this).data('id'));
+    });
+
+    function applyFilter() {
+        $("#filter-frm").submit();
+    }
+
+    function addNewProduct() {
+        $("#product_header").html('Add New');
+        $("#edit_product_name").val('');
+        $("#edit_purchase_price").val('');
+        $("#edit_selling_price").val('');
+        $("#edit_in_stock").val('');
+        $("#action").val('add');
+    }
+
+    function updateTotal(id) {
+        const name       = $("#name_" + id).text();
+        // Read from data-value attr — avoids comma-parsing bug with formatted numbers
+        const yesterday  = parseFloat($("#yesterday_" + id).data('value')) || 0;
+        const openingOld = parseFloat($("#opening_old_" + id).val()) || 0;
+        let   opening    = parseFloat($("#opening_" + id).val()) || 0;
+        let   additions  = parseFloat($("#additions_" + id).val()) || 0;
+
+        if (opening > yesterday) {
+            toastr.error(
+                "Opening stock cannot exceed yesterday's closing stock.<br>Excess has been moved to additions.",
+                "Stock Warning",
+                { escapeHtml: false }   // allows <br> in message
+            );
+            additions = (opening - openingOld) + additions;
+            opening   = openingOld;
+            $("#additions_" + id).val(additions);
+            $("#opening_"   + id).val(opening);
+        }
+
+        $.ajax({
+            type: 'POST',
+            url: '{{ url_for("stockTakeUpdate") }}',
+            data: { id, opening, additions, action: 'update' },
+            success: function () {
+                toastr.success("Updated " + name);
+                $("#opening_old_" + id).val(opening);
+                $("#total_"       + id).text(opening + additions);
+                const sold = yesterday - opening;
+                $("#sold_" + id).text(sold >= 0 ? sold : '');
+            },
+            error: function () {
+                toastr.error("Failed to update " + name + ". Please try again.");
+            }
+        });
+    }
+</script>
+
+{% endblock %}

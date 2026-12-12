@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card">
+    <form id="filter-frm" method="GET" class="row">
+        <div class="col-5">
+            <input onchange="applyFilter()" style="height: 25px" type="date" id="from_date" name="from_date"
+                required="required" value="{{ from_date }}" max="{{ current_date }}" />
+        </div>
+        <div class="col-2 text-center">
+            <label class="text-white"> TO </label>
+        </div>
+        <div class="col-5">
+            <input onchange="applyFilter()" style="height: 25px" type="date" id="to_date" name="to_date"
+                required="required" value="{{ to_date }}" max="{{ current_date }}" />
+        </div>
+    </form>
+</div>
+<div class="container-fluid card table-responsive">
+    <table class="table-bordered table-striped">
+        <thead>
+            <tr>
+                <th class="text-center">DATE</th>
+                <th class="text-center">EXPENSE</th>
+                <th class="text-center">CREATED BY</th>
+                <th class="text-center">AMOUNT</th>
+                <th class="text-center">
+
+                    <a href="#" class="btn btn-xs btn-primary btn-flat" style="width: 100%" data-toggle="modal" data-target="#newModal">Add New Expense</a>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set ns = namespace(total=0) %}
+            {% for expense in expenses %}
+            {% set ns.total = ns.total + expense.amount %}
+            <tr>
+                <td>{{ expense.date }}</td>
+                <td>{{ expense.name }}</td>
+                <td>{{ expense.user_name or 'Deleted user' }}</td>
+                <td class="text-right">{{ helper.format_number_with_commas(expense.amount) }}</td>
+                <td class="text-center">
+                    <a href="#" onclick="deleteItem({{ expense.id }}, '{{ expense.name }}')" data-toggle="modal"
+                        data-target="#deleteModal"><i class="mdi mdi-delete" style="color: red"
+                            title="Delete {{ expense.name }}"></i></a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th class="text-right" colspan="3"><b><u>TOTAL EXPENSES</u></b></th>
+                <th class="text-right"><b><u>{{ helper.format_number_with_commas(ns.total) }}</u></b></th>
+                <th></th>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+<div class="modal fade" id="newModal" tabindex="-1" role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST" class="form-horizontal">
+                <div class="modal-header text-center">
+                    <h5 class="text-center">Add New Expense <sub>[Do not include Purchases]</sub></h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">Expense Date:</label>
+                        <div class="col-9">
+                            <input required="required" type="date" name="expense_date" id="expense_date" class="form-control input-sm"
+                                value="{{ current_date }}" max="{{ current_date }}">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">Name:</label>
+                        <div class="col-9">
+                            <input required="required" type="text" name="name" id="name" class="form-control input-sm"
+                                placeholder="Enter Expense Name">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">Amount:</label>
+                        <div class="col-9">
+                            <input required="required" type="number" name="amount" id="amount"
+                                class="form-control input-sm" placeholder="Enter Expense Amount">
+                        </div>
+                    </div>
+<strong class="text-center">NB: <i>Money used to purchase stock is NOT an Expense - Kindly add such amounts to Cashbox as Cash Given to Owner </i></strong>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                    <button type="submit" id="action" name="action" value="add"
+                        class="btn btn-success">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST">
+                <input type="hidden" id="delete_expense_id" name="expense_id" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">Are you Sure You want to Delete <code class="text-xs" style="color: black;" id="delete_expense_name"></code> Expense from the System?</h5>
+                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div style="color: black" class="modal-body">"Confirm Delete" below if you want to delete <code class="text-xs" style="color: black;" id="delete_expense_name_2"></code>
+                    Expense from the System.
+                    <p style="color: red">This action is not reversible!!</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" type="button" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="action" name="action" value="delete"
+                        class="btn btn-danger float-end">Confirm Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    function applyFilter() {
+        $("#filter-frm").submit();
+    }
+
+    function deleteItem(id, name) {        
+        $("#delete_expense_id").val(id);
+        $("#delete_expense_name").html(name);
+        $("#delete_expense_name_2").html(name);
+    }
+</script>
+
+{% endblock %}

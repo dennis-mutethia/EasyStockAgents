@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card">
+    <form id="filter-frm" method="GET" class="row">
+        <div class="col-4">
+            <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="from_date" name="from_date"
+                required="required" value="{{ from_date }}" max="{{ max_date }}" />
+        </div>
+        <div class="col-1 text-center">
+            <label class="text-white">TO</label>
+        </div>
+        <div class="col-4">
+            <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="to_date" name="to_date"
+                required="required" value="{{ to_date }}" max="{{ max_date }}" />
+        </div>
+       <div class="col-2 text-center">
+           <a class="btn btn-xs btn-success"
+            href="{{ url_for('statementOfAccountPdf', from_date=from_date, to_date=to_date) }}">Export</a>
+       </div>
+    </form>
+</div>
+
+<div class="container-fluid card table-responsive">
+    <table class="table-striped"> 
+        <style>
+            th, td {
+                font-size: x-small;
+            }
+        </style>      
+        <thead>
+            <tr style="border-bottom: 2px solid white;">
+                <th class="text-center">DATE</th>
+                <th>DETAILS</th>
+                <th class="text-center">MONEY IN</th>
+                <th class="text-right" style="border-left: double">MONEY OUT</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set ns = namespace(sales=0, purchases=0, expenses=0, paid=0, new=0) %}
+            {% for s in statements %}
+            {% set ns.sales = ns.sales + s.sales %}
+            {% set ns.purchases = ns.purchases + s.purchases %}
+            {% set ns.expenses = ns.expenses + s.expenses %}
+            {% set ns.paid = ns.paid + s.paid_debts %}
+            {% set ns.new = ns.new + s.new_debts %}
+            <tr>
+                <td>{{ s.date }}</td>
+                <td>Sales</td>
+                <td class="text-right">{{ helper.format_number_with_commas(s.sales) if s.sales>0 else 0 }}</td>
+                <td class="text-right" style="border-left: double"></td>
+            </tr>
+            {% if s.paid_debts>0 %}
+            <tr>
+                <td></td>
+                <td>Paid Debts</td>
+                <td class="text-right">+{{ helper.format_number_with_commas(s.paid_debts) }}</td>
+                <td class="text-right" style="border-left: double"></td>
+            </tr>
+            {% endif %}
+            {% if s.new_debts>0 %}
+            <tr>
+                <td></td>
+                <td>New Debts</td>
+                <td></td>
+                <td class="text-right" style="border-left: double">-{{ helper.format_number_with_commas(s.new_debts) }}</td>
+            </tr>
+            {% endif %}
+            {% if s.purchases>0 %}
+            <tr>
+                <td></td>
+                <td>Purchases</td>
+                <td></td>
+                <td class="text-right" style="border-left: double">-{{ helper.format_number_with_commas(s.purchases) }}</td>
+            </tr>
+            {% endif %}
+            {% if s.expenses>0 %}
+            <tr>
+                <td></td>
+                <td>Expenses</td>
+                <td></td>
+                <td class="text-right" style="border-left: double">-{{ helper.format_number_with_commas(s.expenses) }}</td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            {% set money_in = ns.sales + ns.paid %}
+            {% set money_out = ns.purchases + ns.expenses + ns.new %}
+            <tr style="border-top: 2px solid white; border-bottom: 2px solid white;">
+                <th class="text-center" colspan="2"><b>TOTALS</b></th>
+                <th class="text-right"><b>{{ helper.format_number_with_commas(money_in) }}</b></th>
+                <th class="text-right" style="border-left: double"><b>-{{ helper.format_number_with_commas(money_out) }}</b></th>
+            </tr>
+            <tr>
+                <th class="text-right" colspan="3"><br /></th>
+                <th class="text-right" style="border-left: double"></th>
+            </tr> 
+            <tr style="border-bottom: 2px solid white;">
+                <th class="text-center" colspan="2"><b>BALANCES</b></th>
+            {% if money_in > money_out %}
+                <th class="text-right"><b class="text-success">+{{ helper.format_number_with_commas(money_in - money_out) }}</b></th>
+                <th class="text-right" style="border-left: double"></th>
+            {% elif money_in < money_out %}
+                <th class="text-right"></th>
+                <th class="text-right" style="border-left: double"><b class="text-danger">-{{ helper.format_number_with_commas(money_out - money_in) }}</b></th>
+            {% else %}
+                <th class="text-right"><b>0</b></th>
+                <th class="text-right" style="border-left: double"></th>
+            {% endif %}
+            </tr>
+        </tfoot>
+    </table><br />
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+<script>
+    function applyFilter() {
+        $("#filter-frm").submit();
+    }
+
+</script>
+
+{% endblock %}

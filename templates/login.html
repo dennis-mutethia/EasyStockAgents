@@ -1,0 +1,340 @@
+
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+{% include 'head.html' %}
+
+<body class="es-app es-auth">
+    {% include 'preloader.html' %}
+
+    <div class="auth-wrapper d-flex no-block justify-content-center align-items-center">
+        <div class="auth-box">
+            <div id="login-wrapper">
+                <div class="auth-brand text-center">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}"
+                        alt="EasyStock" class="light-logo" />
+                    <h1 class="auth-title">EasyStock</h1>
+                    <p class="auth-sub">Log in to manage your shop</p>
+                </div>
+
+                <!-- Login Form -->
+                <form class="form-horizontal" id="login-form" name="loginform" method="POST">
+                    {% if error %}
+                    <div class="auth-error" role="alert">{{ error }}</div>
+                    {% endif %}
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="phone">Phone number</label>
+                        <input
+                            name="phone"
+                            id="phone"
+                            type="tel"
+                            class="form-control form-control-lg"
+                            placeholder="Phone number"
+                            aria-label="Phone"
+                            required
+                            inputmode="tel"
+                            autocomplete="username"
+                        />
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="password">Password</label>
+                        <input
+                            name="password"
+                            id="password"
+                            type="password"
+                            class="form-control form-control-lg"
+                            placeholder="Password"
+                            aria-label="Password"
+                            required
+                            autocomplete="current-password"
+                        />
+                    </div>
+
+                    <button
+                        class="btn btn-success auth-submit"
+                        type="submit"
+                        name="action"
+                        value="login">
+                        Log in to my shop
+                    </button>
+                </form>
+
+                <div class="auth-links">
+                    <a class="btn btn-default"
+                        data-toggle="modal"
+                        data-target="#newModal"
+                        href="#">
+                        Register new company
+                    </a>
+
+                    <br />
+
+                    <a class="auth-forgot"
+                        data-toggle="modal"
+                        data-target="#resetModal"
+                        href="#">
+                        Forgot password?
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registration Modal -->
+    <div class="modal fade" id="newModal" tabindex="-1"
+        role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
+
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+
+                <form method="POST" class="form-horizontal" id="register-form">
+
+                    <div class="modal-header text-center">
+                        <h5 class="text-center" id="newModalLabel">Add New Company</h5>
+                        <button type="button" class="close"
+                            data-dismiss="modal" aria-label="Close">&times;</button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <input
+                                    required
+                                    type="text"
+                                    name="company_name"
+                                    id="company_name"
+                                    class="form-control input-sm"
+                                    placeholder="Enter Company Name"
+                                    autocomplete="organization"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <input
+                                    required
+                                    type="text"
+                                    name="shop_name"
+                                    id="shop_name"
+                                    class="form-control input-sm"
+                                    placeholder="Enter Shop/Branch Name"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <input
+                                    required
+                                    type="text"
+                                    name="shop_location"
+                                    id="shop_location"
+                                    class="form-control input-sm"
+                                    placeholder="Enter Shop/Branch Location"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <select
+                                    required
+                                    name="shop_type_id"
+                                    id="shop_type_id"
+                                    class="form-control input-sm">
+
+                                    <option value="" disabled selected>
+                                        Select Shop Type
+                                    </option>
+
+                                    {% for shop_type in shop_types %}
+                                    <option value="{{ shop_type.id }}">
+                                        {{ shop_type.name }}
+                                    </option>
+                                    {% endfor %}
+
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <input
+                                    required
+                                    type="text"
+                                    name="user_name"
+                                    id="user_name"
+                                    class="form-control input-sm"
+                                    placeholder="Enter Your Name"
+                                    autocomplete="name"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <input
+                                    required
+                                    type="tel"
+                                    name="user_phone"
+                                    id="user_phone"
+                                    inputmode="tel"
+                                    class="form-control input-sm"
+                                    placeholder="Enter Your Phone"
+                                    autocomplete="tel"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <input
+                                    required
+                                    type="password"
+                                    name="user_password"
+                                    id="user_password"
+                                    class="form-control input-sm"
+                                    placeholder="Create a Password"
+                                    autocomplete="new-password"
+                                />
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger"
+                            data-dismiss="modal">
+                            Close
+                        </button>
+
+                        <button
+                            type="submit"
+                            id="register-button"
+                            name="action"
+                            value="register"
+                            class="btn btn-success">
+                            Save Company
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Reset Modal -->
+    <div class="modal fade" id="resetModal" tabindex="-1"
+        role="dialog" aria-labelledby="resetModalLabel" aria-hidden="true">
+
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+
+                <form method="POST" class="form-horizontal" id="reset-form">
+
+                    <div class="modal-header text-center">
+                        <h5 class="text-center" id="resetModalLabel">
+                            Enter Phone Number to Reset Password
+                        </h5>
+
+                        <button type="button" class="close"
+                            data-dismiss="modal" aria-label="Close">&times;</button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div class="form-group row">
+                            <div class="col-sm-12">
+                                <input
+                                    required
+                                    type="tel"
+                                    name="phone"
+                                    id="reset-phone"
+                                    inputmode="tel"
+                                    class="form-control input-sm"
+                                    placeholder="Enter Your Phone"
+                                    autocomplete="tel"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="col-sm-12 text-center">
+                            <small style="color: black">
+                                A 4-digit Reset Code will be sent via SMS to the above Phone Number.
+                                <br />
+                                Use that code as your temporary Password.
+                                <br />
+                                Once logged in, go to Account Profile and update your Password.
+                            </small>
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger"
+                            data-dismiss="modal">
+                            Close
+                        </button>
+
+                        <button
+                            type="submit"
+                            id="reset-button"
+                            name="action"
+                            value="reset_password"
+                            class="btn btn-success">
+                            Send Reset Code
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% include 'footer.html' %}
+
+    <script>
+        if ($toastr_message)
+            toastr.success($toastr_message);
+
+        if ($toastr_err_message)
+            toastr.error($toastr_err_message);
+
+        // Normalize Kenyan phone numbers to 07XXXXXXXX
+        function normalizePhone(input) {
+            let digits = input.value.replace(/\D/g, '');
+
+            if (digits.length >= 9) {
+                input.value = '0' + digits.slice(-9);
+            }
+        }
+
+        // Login form
+        $("#login-form").on("submit", function () {
+            normalizePhone(this.elements["phone"]);
+        });
+
+        // Registration form
+        $("#register-form").on("submit", function () {
+            normalizePhone(this.elements["user_phone"]);
+
+            $("#register-button")
+                .html("Creating Your Company...")
+                .prop("disabled", true);
+        });
+
+        // Password reset form
+        $("#reset-form").on("submit", function () {
+            normalizePhone(this.elements["phone"]);
+
+            $("#reset-button")
+                .html("Sending Reset Code...")
+                .prop("disabled", true);
+        });
+    </script>
+
+</body>
+</html>

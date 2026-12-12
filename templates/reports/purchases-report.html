@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- Container fluid  -->
+<!-- ============================================================== -->
+<div class="container-fluid card">
+    <form id="filter-frm" method="GET" class="row">
+        <div class="col-6">
+            <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="from_date" name="from_date"
+                required="required" value="{{ from_date }}" max="{{ current_date }}" />
+        </div>
+        <div class="col-6">
+            <select class="text-center" onchange="applyFilter()" name="category_id" id="category_id" style="width: 100%;">
+                <option value="0">Filter by Category</option>
+                {% for product_category in product_categories %}
+                <option value="{{ product_category.id }}" {% if product_category.id == category_id %} selected {% endif %}>{{ product_category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
+
+<div class="container-fluid card table-responsive">
+    <table class="table-bordered table-striped"> 
+        <style>
+            th, td {
+                font-size: x-small;
+            }
+        </style>      
+        <thead>
+            <tr>
+                <th class="text-center">PRODUCT</th>
+                <th class="text-center">CATEGORY</th>
+                <th class="text-center">QTY</th>
+                <th class="text-center">PURCHASE PRICE</th>
+                <th class="text-center">TOTAL</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for purchase in purchases %}
+            {% set total = purchase.purchase_price * purchase.additions %}
+            <tr>
+                <td>{{ purchase.name }}</td>
+                <td><sub>{{ purchase.category_name }}</sub></td>
+                <td class="text-center">{{ helper.format_number(purchase.additions) }}</td>
+                <td class="text-center">{{ helper.format_number(helper.format_number(purchase.purchase_price)) }}</td>
+                <td class="text-right">{{ helper.format_number_with_commas(helper.format_number(total))}}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th class="text-center" colspan="3"><b><u>TOTAL PURCHASES</u></b></th>
+                <th class="text-right" colspan="2"><b><u>{{ helper.format_number_with_commas(helper.format_number(grand_total))}}</u></b></th>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+<!-- ============================================================== -->
+<!-- End Container fluid  -->
+<!-- ============================================================== -->
+
+<script>
+    function applyFilter() {
+        $("#filter-frm").submit();
+    }
+
+</script>
+
+{% endblock %}
