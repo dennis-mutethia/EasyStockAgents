@@ -24,7 +24,9 @@
             <p class="ag-hint">You can request a payout once you have at least KSh {{ money(settings.min_payout) }}.</p>
             {% endif %}
             <p class="ag-hint">Paid via M-PESA to <b>{{ current_user.mpesa_phone }}</b> within 15 mins.
-                <a href="{{ url_for('profile') }}">Change number</a></p>
+                <a href="{{ url_for('profile') }}">Change number</a>
+<br />
+Kindly <a href="https://wa.me/{{ support_whatsapp }}">WhatsApp Support</a> incase of delayed payout request</p>
         </div>
 
         <div class="ag-card">
