@@ -17,10 +17,24 @@
             {{ linkbox(current_user) }}
             <a class="ag-btn-wa" href="{{ whatsapp_url }}" target="_blank" rel="noopener"><i class="mdi mdi-whatsapp"></i>Share on WhatsApp</a>
         </div>
-        <div class="ag-card tint-accent">
-            <h3><i class="mdi mdi-star" style="color:var(--warn)"></i>Your commission plan</h3>
-            <div class="ag-plan"><span>First customer</span><b>KSh {{ money(settings.initial_commission) }}</b></div>
-            <div class="ag-plan"><span>Every renewal<small>Every month for {{ settings.renewal_months }} months</small></span><b>KSh {{ money(settings.renewal_commission) }}</b></div>
+        <div>
+            <div class="ag-card tint-accent">
+                <h3><i class="mdi mdi-star" style="color:var(--warn)"></i>Your commission plan</h3>
+                <div class="ag-plan"><span>First customer</span><b>KSh {{ money(settings.initial_commission) }}</b></div>
+                <div class="ag-plan"><span>Every renewal<small>for {{ settings.renewal_months }} months</small></span><b>KSh {{ money(settings.renewal_commission) }}</b></div>
+            </div>
+
+            <div class="ag-card ag-gap">
+                <h3><i class="mdi mdi-cellphone"></i>Show EasyStock to clients</h3>
+                <a class="ag-btn-outline" style="margin-top:0" href="https://app.easystock.co.ke" target="_blank" rel="noopener"><i class="mdi mdi-web"></i>Open the web app</a>
+                <a class="ag-btn-outline" href="https://median.co/share/zejpmj#apk" target="_blank" rel="noopener"><i class="mdi mdi-download"></i>Download the Android app</a>
+
+                <div class="ag-muted" style="margin:14px 0 6px;font-weight:700">Demo account logins</div>
+                <div class="ag-plan" style="padding:3px 0"><span>Phone<small id="demo-phone" style="font-size:15px;font-weight:700;color:var(--ink)">0722000000</small></span>
+                    <button type="button" class="btn btn-sm btn-default" data-copy="#demo-phone" aria-label="Copy demo phone"><i class="mdi mdi-content-copy"></i></button></div>
+                <div class="ag-plan" style="padding:3px 0"><span>Password<small id="demo-password" style="font-size:15px;font-weight:700;color:var(--ink)">demo</small></span>
+                    <button type="button" class="btn btn-sm btn-default" data-copy="#demo-password" aria-label="Copy demo password"><i class="mdi mdi-content-copy"></i></button></div>
+            </div>
         </div>
     </div>
 
