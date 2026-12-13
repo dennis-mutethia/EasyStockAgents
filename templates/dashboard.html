@@ -39,8 +39,38 @@
     </div>
 
     <div class="ag-card ag-gap">
+        <h3><i class="mdi mdi-play-circle"></i>App walkthrough</h3>
+        <p class="ag-muted" style="margin-top:-4px">Watch how EasyStock works, so you can explain it to shop owners.</p>
+        <div id="walkthrough" data-video="21iwK5S2hV0" style="position:relative;width:100%;padding-top:56.25%;border-radius:10px;overflow:hidden;background:#0a4f4d">
+            <button type="button" id="walkthrough-play" aria-label="Play the app walkthrough video"
+                style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:#0a4f4d url('https://i.ytimg.com/vi/21iwK5S2hV0/hqdefault.jpg') center/cover no-repeat">
+                <span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center">
+                    <i class="mdi mdi-play" style="color:#fff;font-size:42px;line-height:1"></i>
+                </span>
+            </button>
+        </div>
+        <a class="ag-link" style="display:inline-block;margin-top:8px" href="https://youtu.be/21iwK5S2hV0" target="_blank" rel="noopener">Open in YouTube <i class="mdi mdi-open-in-new"></i></a>
+    </div>
+
+    <div class="ag-card ag-gap">
         <div class="head-row"><h3>Recent referrals</h3><a class="ag-link" href="{{ url_for('referrals') }}">View all <i class="mdi mdi-arrow-right"></i></a></div>
         {{ referrals_table(referrals) }}
     </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+    // Load the YouTube player only when an agent taps play (keeps the dashboard light on mobile data)
+    document.getElementById('walkthrough-play').addEventListener('click', function () {
+        var box = document.getElementById('walkthrough');
+        var frame = document.createElement('iframe');
+        frame.src = 'https://www.youtube-nocookie.com/embed/' + box.dataset.video + '?autoplay=1&rel=0';
+        frame.title = 'EasyStock app walkthrough';
+        frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        frame.allowFullscreen = true;
+        frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
+        box.innerHTML = '';
+        box.appendChild(frame);
+    });
+</script>
 {% endblock %}
