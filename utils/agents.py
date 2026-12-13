@@ -65,7 +65,7 @@ class Agents():
         return code
 
     # ---- create / update ----
-    def register(self, name, phone, password, email=None, status=None):
+    def register(self, name, phone, password, email=None, status='ACTIVE'):
         """Returns (agent, error). Self-registered agents start PENDING unless AUTO_APPROVE_AGENTS is on."""
         phone = Helper.normalize_phone(phone)
         name = (name or '').strip().title()
