@@ -52,14 +52,14 @@ class Agents:
         """Send onboarding instructions to a newly registered agent."""
 
         message = (
-            f"Hello {agent.first_name} 👋\n\n"
+            f"Hello *{agent.first_name.capitalize()}* 👋\n\n"
             "Welcome to the *EasyStock Sales Agent Team!* 🎉\n\n"
 
             "*WHAT IS EASYSTOCK?*\n"
             "EasyStock is a simple stock management app for shops, "
             "agrovets, hardware stores, bars and wines & spirits outlets.\n\n"
 
-            "Business owners record what they buy and sell, then "
+            "Business owners record opening stock and what they buy(purchases), then "
             "monitor their stock levels and sales in real time. "
             "They can track expenses, customer debts and daily profits "
             "without complicated paperwork or guesswork.\n\n"
@@ -91,12 +91,11 @@ class Agents:
 
             "You earn commissions when businesses you refer subscribe "
             "to EasyStock.\n\n"
-            "💰 Earn an initial commission for every new paying customer.\n"
-            "💰 Continue earning commissions whenever those customers "
+            "💰 Earn an initial commission of *KShs. 500* for every new paying customer.\n"
+            "💰 Continue earning commissions of *KShs. 100 monthly* whenever those customers "
             "renew their subscriptions.\n\n"
 
-            "*YOUR REFERRAL CODE*\n"
-            f"{agent.referral_code}\n\n"
+            "*YOUR REFERRAL CODE: {agent.referral_code}*\n\n"
 
             "Log in to your agent dashboard to access your personal "
             "referral link, track registrations, monitor commissions "
@@ -112,9 +111,7 @@ class Agents:
             "the app, demonstrate its value and help business owners "
             "get started.\n\n"
 
-            "Welcome aboard! Let's grow together. 🚀\n\n"
-            "*EasyStock Team*\n"
-            "https://easystock.co.ke"
+            "Welcome aboard! Let's grow together. 🚀"
         )
 
         try:
