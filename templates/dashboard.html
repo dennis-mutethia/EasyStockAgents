@@ -17,7 +17,15 @@
             {{ linkbox(current_user) }}
             <a class="ag-btn-wa" href="{{ whatsapp_url }}" target="_blank" rel="noopener"><i class="mdi mdi-whatsapp"></i>Share on WhatsApp</a>
         </div>
-        <div>
+    <div>
+
+    <div class="ag-card ag-gap">
+        <h3>How it works</h3>
+        <p class="ag-muted" style="margin:0">1. Share your link or code with shop owners.<br>
+        2. They sign up on EasyStock using it.<br>
+        3. When they subscribe, you earn commission, and again on every renewal.</p>
+    </div>
+
             <div class="ag-card tint-accent">
                 <h3><i class="mdi mdi-star" style="color:var(--warn)"></i>Your commission plan</h3>
                 <div class="ag-plan"><span>First customer</span><b>KSh {{ money(settings.initial_commission) }}</b></div>
