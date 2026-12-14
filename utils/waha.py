@@ -33,10 +33,6 @@ class WAHA():
             "mentions": mentions if mentions else []
         }
         
-        logger.info(data)
-        logger.info(self.session)
-        logger.info(self.headers)
-
         try:
             # Make the POST request with a timeout to avoid hanging indefinitely
             response = requests.post(url, headers=self.headers, json=data, timeout=self.timeout)            
