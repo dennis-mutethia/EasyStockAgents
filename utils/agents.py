@@ -118,7 +118,7 @@ class Agents:
         )
 
         try:
-            WAHA().send_text(agent.phone, message)
+            WAHA().send_text(f"254{agent.phone[-9:]}", message)
 
             logging.info(
                 "Welcome WhatsApp message sent to agent ID: %s",
