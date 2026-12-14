@@ -28,7 +28,7 @@ class Portal:
             return
 
         message = (
-            "🔔 *NEW EASYStock PAYOUT REQUEST*\n\n"
+            "🔔 *NEW EasyStock PAYOUT REQUEST*\n\n"
             f"*Payout Reference:* #{payout_id}\n"
             f"*Agent:* {agent.name}\n"
             f"*M-PESA Number:* {agent.mpesa_phone}\n"
