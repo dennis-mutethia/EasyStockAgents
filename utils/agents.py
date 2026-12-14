@@ -53,7 +53,7 @@ class Agents:
 
         message = (
             f"Hello *{agent.first_name.capitalize()}* 👋\n\n"
-            "Welcome to the *EasyStock Sales Agent Team!* 🎉\n\n"
+            "Welcome to the *EasyStock Sales Agents Team!* 🎉\n\n"
 
             "*WHAT IS EASYSTOCK?*\n"
             "EasyStock is a simple stock management app for shops, "
