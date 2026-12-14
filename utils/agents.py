@@ -99,7 +99,8 @@ class Agents:
             f"*YOUR REFERRAL LINK:* https://app.easystock.co.ke/r/{agent.referral_code}\n\n"
             "Log in to your agent dashboard to access your personal "
             "referral link, track registrations, monitor commissions "
-            "and request payouts.\n\n"
+            "and request payouts.\n"
+            "https://agents.easystock.co.ke\n\n"
 
             "*OUR ADVICE*\n"
             "Start with businesses around you. Visit shops, bars, "
