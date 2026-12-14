@@ -95,8 +95,8 @@ class Agents:
             "💰 Continue earning commissions of *KShs. 100 monthly* whenever those customers "
             "renew their subscriptions.\n\n"
 
-            f"*YOUR REFERRAL CODE: {agent.referral_code}*\n\n"
-
+            f"*YOUR REFERRAL CODE: {agent.referral_code}*\n"
+            f"*YOUR REFERRAL LINK:* https://app.easystock.co.ke/r/{agent.referral_code}\n\n"
             "Log in to your agent dashboard to access your personal "
             "referral link, track registrations, monitor commissions "
             "and request payouts.\n\n"
