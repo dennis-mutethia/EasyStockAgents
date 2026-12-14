@@ -23,7 +23,7 @@
             <button class="btn btn-success" type="button" disabled>Request payout</button>
             <p class="ag-hint">You can request a payout once you have at least KSh {{ money(settings.min_payout) }}.</p>
             {% endif %}
-            <p class="ag-hint">Paid via M-PESA to <b>{{ current_user.mpesa_phone }}</b> within 15 mins. <br />
+            <p class="ag-hint">Paid via M-PESA to <b>{{ current_user.mpesa_phone }}</b> within 15-60 mins. <br />
                 <a href="{{ url_for('profile') }}">Click to Change MPESA number</a>.
 <br />
 Or <a href="https://wa.me/{{ support_whatsapp }}">WhatsApp Support</a> incase of delayed payout request</p>
