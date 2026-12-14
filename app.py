@@ -173,7 +173,7 @@ def payouts():
             if error:
                 flash(error, 'error')
             else:
-                flash(f"Payout of KSh {Helper.money(amount)} requested. Payments are made via M-PESA within 1-2 working days.", 'success')
+                flash(f"Payout of KSh {Helper.money(amount)} requested. Payments are made via M-PESA within 15-60 mins.", 'success')
         return redirect(url_for('payouts'))
     return render_template('payouts.html', page_title='Payouts', menu='payouts',
                            summary=portal.summary(current_user.id),
