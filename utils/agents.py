@@ -59,9 +59,9 @@ class Agents:
             "EasyStock is a simple stock management app for shops, "
             "agrovets, hardware stores, bars and wines & spirits outlets.\n\n"
 
-            "Business owners record opening stock and what they buy(purchases), then "
-            "monitor their stock levels and sales in real time. "
-            "They can track expenses, customer debts and daily profits "
+            "Business owners just record daily opening stock and what they buy(purchases) - EasyStock "
+            "monitors their stock levels and sales in real time. "
+            "They can track Expenses, Customer debts and daily Profits/Losses "
             "without complicated paperwork or guesswork.\n\n"
 
             "*HOW TO GET STARTED*\n\n"
